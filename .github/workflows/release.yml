@@ -1,0 +1,90 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.5.6)'
+        required: true
+        type: string
+      title:
+        description: 'Release title (e.g. Update 2.5.6)'
+        required: false
+        type: string
+      notes:
+        description: 'Release notes'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Publish single-file executable
+        shell: pwsh
+        run: |
+          dotnet publish "AccessGames Manager\AccessGames Manager.csproj" `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:PublishReadyToRun=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -p:Deterministic=true `
+            -o publish
+
+          $src = "publish\AccessGames Manager.exe"
+          $dst = "publish\AccessGames.Manager.exe"
+          if (-not (Test-Path $src)) {
+            throw "Expected output executable not found at $src"
+          }
+          Move-Item -Path $src -Destination $dst -Force
+          $item = Get-Item $dst
+          Write-Host "Built $dst ($([math]::Round($item.Length / 1MB, 2)) MB)"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AccessGames.Manager-win-x64
+          path: publish/AccessGames.Manager.exe
+          if-no-files-found: error
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_TITLE: ${{ inputs.title }}
+          INPUT_NOTES: ${{ inputs.notes }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $tag = if (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) { $env:INPUT_TAG } else { $env:REF_NAME }
+          $title = if (-not [string]::IsNullOrWhiteSpace($env:INPUT_TITLE)) { $env:INPUT_TITLE } else { "Update $($tag.TrimStart('v'))" }
+          $notes = $env:INPUT_NOTES
+          if ([string]::IsNullOrWhiteSpace($notes)) {
+            $notes = "- Improved Ubisoft Connect offline blocking (closes Ubisoft processes, verifies firewall rules & status without disabling system network adapters)`n- Restored and fixed landing page website (RTL, dynamic release info, SHA-256 digest)"
+          }
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag "publish\AccessGames.Manager.exe" --clobber
+          } else {
+            gh release create $tag "publish\AccessGames.Manager.exe" --title $title --notes $notes --latest
+          }

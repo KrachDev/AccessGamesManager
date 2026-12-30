@@ -224,7 +224,7 @@ namespace AccessGames_Manager.Views
             UbiStep1Text.Text                   = L("UbiStep1");
             UbiStep3Text.Text                   = L("UbiStep3");
 
-            var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "2.5.2";
+            var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "2.5.6";
             AboutVersionTXT.Text = "v" + version;
             AppVersionTXT.Text = $"AccessGames Manager v{version}";
 
@@ -951,7 +951,12 @@ namespace AccessGames_Manager.Views
             var paths = AccountConfigManager.GetLauncherPaths();
 
             // Ubisoft
-            bool ubiFound = LauncherNetworkManager.CheckUbisoftFound(paths.UbisoftConnectPath);
+            string resolvedUbiPath = LauncherNetworkManager.ResolveUbisoftFolder(paths.UbisoftConnectPath);
+            bool ubiFound = LauncherNetworkManager.CheckUbisoftFound(resolvedUbiPath);
+            if (ubiFound && !string.Equals(resolvedUbiPath, paths.UbisoftConnectPath, StringComparison.OrdinalIgnoreCase))
+            {
+                UbiPathBox.Text = resolvedUbiPath;
+            }
             UbiWarningTXT.IsVisible = !ubiFound;
             BlockUbiBTN.IsEnabled = ubiFound;
             UnblockUbiBTN.IsEnabled = ubiFound;
@@ -978,83 +983,95 @@ namespace AccessGames_Manager.Views
 
         private async void BlockUbiBTN_Click(object? sender, RoutedEventArgs e)
         {
+            var L = Localization.Get;
             var paths = AccountConfigManager.GetLauncherPaths();
-            
+            string ubiFolder = LauncherNetworkManager.ResolveUbisoftFolder(paths.UbisoftConnectPath);
+
             // Disable buttons to prevent duplicate clicks
             BlockUbiBTN.IsEnabled = false;
             UnblockUbiBTN.IsEnabled = false;
-            
+
             // Reset and Show progress panel
             UbiProgressPanel.IsVisible = true;
             UbiProgressBar.Value = 0;
-            UbiProgressStatusTXT.Text = "Preparing to block...";
-            
-            // Set text for step 2 & 4
-            UbiStep2Text.Text = "Step 2: Add outbound/inbound firewall block rules for Ubisoft";
-            UbiStep4Text.Text = "Step 4: Block completed successfully!";
-            
+            UbiProgressStatusTXT.Text = L("UbiStatusPrepBlock");
+
+            // Set localized step labels
+            UbiStep1Text.Text = L("UbiStep1");
+            UbiStep2Text.Text = L("UbiStep2Block");
+            UbiStep3Text.Text = L("UbiStep3");
+            UbiStep4Text.Text = L("UbiStep4Block");
+
             // Reset steps to pending state
             UpdateUbiStep(1, "Step 1", "○", "#FF555577");
             UpdateUbiStep(2, "Step 2", "○", "#FF555577");
             UpdateUbiStep(3, "Step 3", "○", "#FF555577");
             UpdateUbiStep(4, "Step 4", "○", "#FF555577");
-            
+
             try
             {
-                // ─── STEP 1 ───
+                // ─── STEP 1: Close running Ubisoft processes (drops active sockets safely) ───
                 UpdateUbiStep(1, "Step 1", "▶", "#FF6C47FF");
-                UbiProgressStatusTXT.Text = "Step 1: Disabling active network adapters & enabling Airplane Mode...";
-                UbiProgressBar.Value = 10;
-                
-                // Get active adapters and radios
-                var disabledAdapters = await Task.Run(() => LauncherNetworkManager.GetEnabledNetworkAdapters());
-                var onRadios = await LauncherNetworkManager.GetOnRadiosAsync();
-                
-                // Disable active adapters
-                await Task.Run(() => LauncherNetworkManager.DisableNetworkAdapters(disabledAdapters));
-                
-                // Turn off all radios
-                await LauncherNetworkManager.TurnOffAllRadiosAsync();
-                
+                UbiProgressStatusTXT.Text = L("UbiStatusStep1");
+                UbiProgressBar.Value = 15;
+
+                int closed = await Task.Run(() => LauncherNetworkManager.TerminateUbisoftProcesses());
+                if (closed > 0)
+                    await Task.Delay(300);
+
                 UpdateUbiStep(1, "Step 1", "✓", "#FF44FF88");
                 UbiProgressBar.Value = 35;
-                await Task.Delay(500); // Small pause for user to follow along
-                
-                // ─── STEP 2 ───
+
+                // ─── STEP 2: Apply outbound/inbound firewall block rules ───
                 UpdateUbiStep(2, "Step 2", "▶", "#FF6C47FF");
-                UbiProgressStatusTXT.Text = "Step 2: Adding outbound/inbound firewall block rules...";
-                UbiProgressBar.Value = 45;
-                
-                // Apply block rule
-                await Task.Run(() => LauncherNetworkManager.BlockUbisoft(paths.UbisoftConnectPath));
-                
+                UbiProgressStatusTXT.Text = L("UbiStatusStep2Block");
+                UbiProgressBar.Value = 50;
+
+                var (ok, err) = await Task.Run(() => LauncherNetworkManager.BlockUbisoft(ubiFolder));
+                if (!ok)
+                {
+                    UpdateUbiStep(2, "Step 2", "✕", "#FFFF6060");
+                    UbiProgressStatusTXT.Text = err;
+                    HandyControl.Controls.Growl.Error($"Error blocking Ubisoft: {err}");
+                    await Task.Delay(1500);
+                    return;
+                }
+
                 UpdateUbiStep(2, "Step 2", "✓", "#FF44FF88");
                 UbiProgressBar.Value = 70;
-                await Task.Delay(500);
-                
-                // ─── STEP 3 ───
+
+                // ─── STEP 3: Verify rule active & Windows Firewall state ───
                 UpdateUbiStep(3, "Step 3", "▶", "#FF6C47FF");
-                UbiProgressStatusTXT.Text = "Step 3: Restoring network adapters & Airplane Mode...";
-                UbiProgressBar.Value = 75;
-                
-                // Enable adapters
-                await Task.Run(() => LauncherNetworkManager.EnableNetworkAdapters(disabledAdapters));
-                
-                // Restore radios
-                await LauncherNetworkManager.SetRadiosStateAsync(onRadios, true);
-                
+                UbiProgressStatusTXT.Text = L("UbiStatusStep3");
+                UbiProgressBar.Value = 85;
+
+                bool ruleActive = await Task.Run(() => LauncherNetworkManager.IsUbisoftBlocked());
+                bool fwEnabled = await Task.Run(() => LauncherNetworkManager.IsWindowsFirewallEnabled());
+
+                if (!ruleActive)
+                {
+                    UpdateUbiStep(3, "Step 3", "✕", "#FFFF6060");
+                    UbiProgressStatusTXT.Text = "Firewall rule could not be verified.";
+                    HandyControl.Controls.Growl.Error("Firewall rule could not be verified.");
+                    await Task.Delay(1500);
+                    return;
+                }
+
+                if (!fwEnabled)
+                {
+                    HandyControl.Controls.Growl.Warning("Windows Firewall is disabled — block rule will not take effect until it is enabled.");
+                }
+
                 UpdateUbiStep(3, "Step 3", "✓", "#FF44FF88");
-                UbiProgressBar.Value = 90;
-                await Task.Delay(500);
-                
-                // ─── STEP 4 ───
+                UbiProgressBar.Value = 95;
+
+                // ─── STEP 4: Done ───
                 UpdateUbiStep(4, "Step 4", "✓", "#FF44FF88");
-                UbiProgressStatusTXT.Text = "Success! Ubisoft Connect has been blocked.";
+                UbiProgressStatusTXT.Text = L("UbiStatusSuccessBlock");
                 UbiProgressBar.Value = 100;
-                
-                HandyControl.Controls.Growl.Success("Blocked Ubisoft Connect");
-                
-                await Task.Delay(2000); // Show final state for 2 seconds
+
+                HandyControl.Controls.Growl.Success(L("GrowlBlockedUbi"));
+                await Task.Delay(1500);
             }
             catch (Exception ex)
             {
@@ -1069,81 +1086,85 @@ namespace AccessGames_Manager.Views
 
         private async void UnblockUbiBTN_Click(object? sender, RoutedEventArgs e)
         {
+            var L = Localization.Get;
             // Disable buttons to prevent duplicate clicks
             BlockUbiBTN.IsEnabled = false;
             UnblockUbiBTN.IsEnabled = false;
-            
+
             // Reset and Show progress panel
             UbiProgressPanel.IsVisible = true;
             UbiProgressBar.Value = 0;
-            UbiProgressStatusTXT.Text = "Preparing to allow...";
-            
-            // Set text for step 2 & 4
-            UbiStep2Text.Text = "Step 2: Remove outbound/inbound firewall block rules for Ubisoft";
-            UbiStep4Text.Text = "Step 4: Unblock completed successfully!";
-            
+            UbiProgressStatusTXT.Text = L("UbiStatusPrepAllow");
+
+            // Set localized step labels
+            UbiStep1Text.Text = L("UbiStep1");
+            UbiStep2Text.Text = L("UbiStep2Allow");
+            UbiStep3Text.Text = L("UbiStep3");
+            UbiStep4Text.Text = L("UbiStep4Allow");
+
             // Reset steps to pending state
             UpdateUbiStep(1, "Step 1", "○", "#FF555577");
             UpdateUbiStep(2, "Step 2", "○", "#FF555577");
             UpdateUbiStep(3, "Step 3", "○", "#FF555577");
             UpdateUbiStep(4, "Step 4", "○", "#FF555577");
-            
+
             try
             {
-                // ─── STEP 1 ───
+                // ─── STEP 1: Close running Ubisoft processes ───
                 UpdateUbiStep(1, "Step 1", "▶", "#FF6C47FF");
-                UbiProgressStatusTXT.Text = "Step 1: Disabling active network adapters & enabling Airplane Mode...";
-                UbiProgressBar.Value = 10;
-                
-                // Get active adapters and radios
-                var disabledAdapters = await Task.Run(() => LauncherNetworkManager.GetEnabledNetworkAdapters());
-                var onRadios = await LauncherNetworkManager.GetOnRadiosAsync();
-                
-                // Disable active adapters
-                await Task.Run(() => LauncherNetworkManager.DisableNetworkAdapters(disabledAdapters));
-                
-                // Turn off all radios
-                await LauncherNetworkManager.TurnOffAllRadiosAsync();
-                
+                UbiProgressStatusTXT.Text = L("UbiStatusStep1");
+                UbiProgressBar.Value = 15;
+
+                int closed = await Task.Run(() => LauncherNetworkManager.TerminateUbisoftProcesses());
+                if (closed > 0)
+                    await Task.Delay(300);
+
                 UpdateUbiStep(1, "Step 1", "✓", "#FF44FF88");
                 UbiProgressBar.Value = 35;
-                await Task.Delay(500); // Small pause for user to follow along
-                
-                // ─── STEP 2 ───
+
+                // ─── STEP 2: Remove firewall block rules ───
                 UpdateUbiStep(2, "Step 2", "▶", "#FF6C47FF");
-                UbiProgressStatusTXT.Text = "Step 2: Removing firewall block rules...";
-                UbiProgressBar.Value = 45;
-                
-                // Remove block rule
-                await Task.Run(() => LauncherNetworkManager.UnblockRule(LauncherNetworkManager.RuleUbisoft));
-                
+                UbiProgressStatusTXT.Text = L("UbiStatusStep2Allow");
+                UbiProgressBar.Value = 50;
+
+                var (ok, err) = await Task.Run(() => LauncherNetworkManager.UnblockRule(LauncherNetworkManager.RuleUbisoft));
+                if (!ok)
+                {
+                    UpdateUbiStep(2, "Step 2", "✕", "#FFFF6060");
+                    UbiProgressStatusTXT.Text = err;
+                    HandyControl.Controls.Growl.Error($"Error unblocking Ubisoft: {err}");
+                    await Task.Delay(1500);
+                    return;
+                }
+
                 UpdateUbiStep(2, "Step 2", "✓", "#FF44FF88");
                 UbiProgressBar.Value = 70;
-                await Task.Delay(500);
-                
-                // ─── STEP 3 ───
+
+                // ─── STEP 3: Verify rule removed ───
                 UpdateUbiStep(3, "Step 3", "▶", "#FF6C47FF");
-                UbiProgressStatusTXT.Text = "Step 3: Restoring network adapters & Airplane Mode...";
-                UbiProgressBar.Value = 75;
-                
-                // Enable adapters
-                await Task.Run(() => LauncherNetworkManager.EnableNetworkAdapters(disabledAdapters));
-                
-                // Restore radios
-                await LauncherNetworkManager.SetRadiosStateAsync(onRadios, true);
-                
+                UbiProgressStatusTXT.Text = L("UbiStatusStep3");
+                UbiProgressBar.Value = 85;
+
+                bool stillBlocked = await Task.Run(() => LauncherNetworkManager.IsUbisoftBlocked());
+                if (stillBlocked)
+                {
+                    UpdateUbiStep(3, "Step 3", "✕", "#FFFF6060");
+                    UbiProgressStatusTXT.Text = "Firewall rule is still active.";
+                    HandyControl.Controls.Growl.Error("Firewall rule is still active.");
+                    await Task.Delay(1500);
+                    return;
+                }
+
                 UpdateUbiStep(3, "Step 3", "✓", "#FF44FF88");
-                UbiProgressBar.Value = 90;
-                await Task.Delay(500);
-                
-                // ─── STEP 4 ───
+                UbiProgressBar.Value = 95;
+
+                // ─── STEP 4: Done ───
                 UpdateUbiStep(4, "Step 4", "✓", "#FF44FF88");
-                UbiProgressStatusTXT.Text = "Success! Ubisoft Connect has been allowed.";
+                UbiProgressStatusTXT.Text = L("UbiStatusSuccessAllow");
                 UbiProgressBar.Value = 100;
-                
-                HandyControl.Controls.Growl.Success("Allowed Ubisoft Connect");
-                
-                await Task.Delay(2000); // Show final state for 2 seconds
+
+                HandyControl.Controls.Growl.Success(L("GrowlAllowedUbi"));
+                await Task.Delay(1500);
             }
             catch (Exception ex)
             {
