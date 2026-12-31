@@ -6,35 +6,47 @@
         xmlns:local="clr-namespace:AccessGames_Manager"
         xmlns:views="clr-namespace:AccessGames_Manager.Views"
         mc:Ignorable="d"
-        Title="AccessGames Manager" Height="680" Width="1100"
+        Title="AccessGames Manager" Height="700" Width="1140"
         MinHeight="560" MinWidth="860"
-        Background="#FF0D0D14"
+        Background="#FF090912"
         Icon="/Assets/logo.png">
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="52"/>
-            <RowDefinition Height="44"/>
+            <RowDefinition Height="58"/>
+            <RowDefinition Height="46"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="28"/>
+            <RowDefinition Height="30"/>
         </Grid.RowDefinitions>
 
         <!-- ══════════════════════════════════════════
              TOP BAR
              ══════════════════════════════════════════ -->
-        <Border Grid.Row="0" Background="#FF0D0D14"
-                BorderBrush="#FF1E1E30" BorderThickness="0,0,0,1">
-            <Grid Margin="20,0">
+        <Border Grid.Row="0"
+                BorderBrush="#FF1F1F38" BorderThickness="0,0,0,1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#FF111022" Offset="0"/>
+                    <GradientStop Color="#FF0C0C18" Offset="0.5"/>
+                    <GradientStop Color="#FF101020" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid Margin="22,0">
                 <!-- Logo -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Image Source="/Assets/logo.png" Width="32" Height="32" Margin="0,0,10,0"
-                           RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                    <TextBlock Text="AccessGames" Foreground="White"
-                               FontSize="15" FontWeight="Bold"
-                               VerticalAlignment="Center"/>
-                    <TextBlock Text=" Manager" Foreground="#FF6C47FF"
-                               FontSize="15" FontWeight="Bold"
-                               VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
+                    <Border CornerRadius="10" Padding="2"
+                            BoxShadow="0 0 14 0 #446C47FF">
+                        <Image Source="/Assets/logo.png" Width="32" Height="32"
+                               RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="AccessGames" Foreground="White"
+                                   FontSize="16" FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text=" Manager" Foreground="#FF8C70FF"
+                                   FontSize="16" FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Right controls -->
@@ -85,9 +97,9 @@
         <!-- ══════════════════════════════════════════
              NAV BAR
              ══════════════════════════════════════════ -->
-        <Border Grid.Row="1" Background="#FF0D0D14"
-                BorderBrush="#FF1E1E30" BorderThickness="0,0,0,1">
-            <StackPanel Orientation="Horizontal" Margin="12,0">
+        <Border Grid.Row="1" Background="#FF0B0B16"
+                BorderBrush="#FF1F1F38" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal" Margin="14,0" Spacing="4">
                 <Button x:Name="NavGames"     Content="🎮  Games"
                         Classes="NavBtn" Click="NavGames_Click"/>
                 <Button x:Name="NavAccounts"  Content="👤  Accounts"
@@ -104,7 +116,14 @@
         <!-- ══════════════════════════════════════════
              CONTENT AREA
              ══════════════════════════════════════════ -->
-        <Grid Grid.Row="2" Background="#FF0D0D14">
+        <Grid Grid.Row="2">
+            <Grid.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF0A0A14" Offset="0"/>
+                    <GradientStop Color="#FF0D0C1C" Offset="0.5"/>
+                    <GradientStop Color="#FF090913" Offset="1"/>
+                </LinearGradientBrush>
+            </Grid.Background>
 
             <!-- ── GAMES PAGE ── -->
             <Grid x:Name="PageGames" IsVisible="True">
@@ -153,8 +172,8 @@
                 <!-- Games grid -->
                 <ScrollViewer Grid.Row="1"
                               VerticalScrollBarVisibility="Auto"
-                              Background="#FF0D0D14">
-                    <WrapPanel x:Name="GamesWraper" Margin="16,14,16,16"/>
+                              Background="Transparent">
+                    <WrapPanel x:Name="GamesWraper" Margin="18,16,18,22"/>
                 </ScrollViewer>
             </Grid>
 
@@ -201,8 +220,8 @@
                 <!-- Accounts grid -->
                 <ScrollViewer Grid.Row="1"
                               VerticalScrollBarVisibility="Auto"
-                              Background="#FF0D0D14">
-                    <WrapPanel x:Name="AccountsWrap" Margin="16,14,16,16"/>
+                              Background="Transparent">
+                    <WrapPanel x:Name="AccountsWrap" Margin="18,16,18,22"/>
                 </ScrollViewer>
             </Grid>
 
@@ -229,7 +248,7 @@
                         
                         <StackPanel Spacing="12" Margin="0,0,0,28">
                             <!-- Ubisoft Connect -->
-                             <Border Background="#FF111120" CornerRadius="12" Padding="20,16" BorderBrush="#FF1E1E30" BorderThickness="1">
+                             <Border Classes="GlassCard">
                                  <StackPanel Spacing="12">
                                      <Grid>
                                           <StackPanel>
@@ -279,12 +298,20 @@
                              </Border>
 
                             <!-- Epic Games -->
-                            <Border Background="#FF111120" CornerRadius="12" Padding="20,16" BorderBrush="#FF1E1E30" BorderThickness="1">
+                            <Border Classes="GlassCard">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Epic Games" Foreground="White" FontWeight="SemiBold" FontSize="14"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <TextBlock Text="Epic Games" Foreground="White" FontWeight="SemiBold" FontSize="14"/>
+                                            <Border x:Name="EpicBlockedBadge" Background="#FF2B1122" BorderBrush="#FF4E1D38" BorderThickness="1" CornerRadius="6" Padding="7,2" IsVisible="False" VerticalAlignment="Center">
+                                                <TextBlock x:Name="EpicBlockedBadgeTXT" Text="🔒 BLOCKED" Foreground="#FFFF6B7A" FontSize="10" FontWeight="Bold"/>
+                                            </Border>
+                                            <Border x:Name="EpicAllowedBadge" Background="#FF0B2A1E" BorderBrush="#FF1A4E36" BorderThickness="1" CornerRadius="6" Padding="7,2" IsVisible="False" VerticalAlignment="Center">
+                                                <TextBlock x:Name="EpicAllowedBadgeTXT" Text="✓ ALLOWED" Foreground="#FF44FF9C" FontSize="10" FontWeight="Bold"/>
+                                            </Border>
+                                        </StackPanel>
                                         <TextBlock x:Name="EpicWarningTXT" Text="Launcher not detected." Foreground="#FFFF6060" FontSize="11" Margin="0,4,0,0" IsVisible="False"/>
-                                        <TextBlock x:Name="EpicPathFoundTXT" Text="Found at default location." Foreground="#FF44FF88" FontSize="11" Margin="0,4,0,0"/>
+                                        <TextBlock x:Name="EpicPathFoundTXT" Text="Found via registry." Foreground="#FF44FF9C" FontSize="11" Margin="0,4,0,0"/>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
                                         <Button x:Name="BlockEpicBTN" Content="🔒  Block" Classes="DangerBtn" Width="100" Click="BlockEpicBTN_Click"/>
@@ -294,12 +321,20 @@
                             </Border>
 
                             <!-- EA Play -->
-                            <Border Background="#FF111120" CornerRadius="12" Padding="20,16" BorderBrush="#FF1E1E30" BorderThickness="1">
+                            <Border Classes="GlassCard">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="EA Desktop" Foreground="White" FontWeight="SemiBold" FontSize="14"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <TextBlock Text="EA Desktop" Foreground="White" FontWeight="SemiBold" FontSize="14"/>
+                                            <Border x:Name="EaBlockedBadge" Background="#FF2B1122" BorderBrush="#FF4E1D38" BorderThickness="1" CornerRadius="6" Padding="7,2" IsVisible="False" VerticalAlignment="Center">
+                                                <TextBlock x:Name="EaBlockedBadgeTXT" Text="🔒 BLOCKED" Foreground="#FFFF6B7A" FontSize="10" FontWeight="Bold"/>
+                                            </Border>
+                                            <Border x:Name="EaAllowedBadge" Background="#FF0B2A1E" BorderBrush="#FF1A4E36" BorderThickness="1" CornerRadius="6" Padding="7,2" IsVisible="False" VerticalAlignment="Center">
+                                                <TextBlock x:Name="EaAllowedBadgeTXT" Text="✓ ALLOWED" Foreground="#FF44FF9C" FontSize="10" FontWeight="Bold"/>
+                                            </Border>
+                                        </StackPanel>
                                         <TextBlock x:Name="EaWarningTXT" Text="Launcher not detected." Foreground="#FFFF6060" FontSize="11" Margin="0,4,0,0" IsVisible="False"/>
-                                        <TextBlock x:Name="EaPathFoundTXT" Text="Found at default location." Foreground="#FF44FF88" FontSize="11" Margin="0,4,0,0"/>
+                                        <TextBlock x:Name="EaPathFoundTXT" Text="Found via registry." Foreground="#FF44FF9C" FontSize="11" Margin="0,4,0,0"/>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
                                         <Button x:Name="BlockEaBTN" Content="🔒  Block" Classes="DangerBtn" Width="100" Click="BlockEaBTN_Click"/>
@@ -315,10 +350,7 @@
                                    FontSize="10" FontWeight="Bold"
                                    LetterSpacing="2"
                                    Margin="0,0,0,10"/>
-                        <Border Background="#FF111120"
-                                CornerRadius="12" Padding="20,16"
-                                BorderBrush="#FF1E1E30"
-                                BorderThickness="1"
+                        <Border Classes="GlassCard"
                                 Margin="0,0,0,24">
                             <StackPanel Spacing="12">
                                 <TextBlock x:Name="PathsConfigTitleTXT" Text="Paths Configuration" Foreground="White" FontWeight="SemiBold" FontSize="14" Margin="0,0,0,4"/>
@@ -394,7 +426,7 @@
 
                         <!-- Language -->
                         <TextBlock x:Name="LangSectionTXT" Text="LANGUAGE" Foreground="#FF6C47FF" FontSize="10" FontWeight="Bold" LetterSpacing="2" Margin="0,0,0,10"/>
-                        <Border Background="#FF111120" CornerRadius="12" Padding="20,16" BorderBrush="#FF1E1E30" BorderThickness="1" Margin="0,0,0,24">
+                        <Border Classes="GlassCard" Margin="0,0,0,24">
                             <Grid>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock x:Name="LangLabelTXT" Text="Interface Language" Foreground="White" FontWeight="SemiBold" FontSize="14"/>
@@ -411,7 +443,7 @@
 
                         <!-- Network -->
                         <TextBlock x:Name="NetworkSectionTXT" Text="NETWORK" Foreground="#FF6C47FF" FontSize="10" FontWeight="Bold" LetterSpacing="2" Margin="0,0,0,10"/>
-                        <Border Background="#FF111120" CornerRadius="12" Padding="20,16" BorderBrush="#FF1E1E30" BorderThickness="1" Margin="0,0,0,24">
+                        <Border Classes="GlassCard" Margin="0,0,0,24">
                             <Grid>
                                 <StackPanel>
                                     <TextBlock x:Name="FirewallTitleTXT" Text="Firewall Control" Foreground="White" FontWeight="SemiBold" FontSize="14"/>
@@ -432,7 +464,7 @@
 
                         <!-- Launch Mode -->
                         <TextBlock x:Name="LaunchModeSectionTXT" Text="LAUNCH MODE" Foreground="#FF6C47FF" FontSize="10" FontWeight="Bold" LetterSpacing="2" Margin="0,0,0,10"/>
-                        <Border Background="#FF111120" CornerRadius="12" Padding="20,16" BorderBrush="#FF1E1E30" BorderThickness="1" Margin="0,0,0,24">
+                        <Border Classes="GlassCard" Margin="0,0,0,24">
                             <StackPanel Spacing="12">
                                 <TextBlock x:Name="ForceLaunchTitleTXT" Text="Force Launch Mode" Foreground="White" FontWeight="SemiBold" FontSize="14"/>
                                 <TextBlock x:Name="ForceLaunchDescTXT" Foreground="#FF666688" TextWrapping="Wrap" Margin="0,6,0,16" FontSize="12" Text="Override the per-account role logic. Auto uses the account role (Personal = Online, Access = Offline)."/>
@@ -444,13 +476,13 @@
 
                         <!-- About -->
                         <TextBlock x:Name="AboutSectionTXT" Text="ABOUT" Foreground="#FF6C47FF" FontSize="10" FontWeight="Bold" LetterSpacing="2" Margin="0,0,0,10"/>
-                        <Border Background="#FF111120" CornerRadius="12" Padding="20,16" BorderBrush="#FF1E1E30" BorderThickness="1">
+                        <Border Classes="GlassCard">
                             <StackPanel Spacing="0">
                                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                     <Image Source="/Assets/logo.png" Width="32" Height="32" Margin="0,0,10,0" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                     <StackPanel>
                                         <TextBlock Text="AccessGames Manager" Foreground="White" FontWeight="Bold" FontSize="14"/>
-                                        <TextBlock x:Name="AboutVersionTXT" Text="v2.5.6" Foreground="#FF6C47FF" FontSize="11" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="AboutVersionTXT" Text="v2.6.0" Foreground="#FF6C47FF" FontSize="11" FontWeight="SemiBold"/>
                                     </StackPanel>
                                 </StackPanel>
                                 <TextBlock x:Name="AboutDescTXT" Foreground="#FF666688" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap" Text="Manage your game library and accounts. Switch accounts with automatic firewall control to keep your session active."/>
@@ -475,7 +507,7 @@
                            Foreground="#FF444466"
                            FontSize="11"
                            VerticalAlignment="Center"/>
-                <TextBlock x:Name="AppVersionTXT" Text="AccessGames Manager v2.5.6"
+                <TextBlock x:Name="AppVersionTXT" Text="AccessGames Manager v2.6.0"
                            Foreground="#FF333355"
                            FontSize="11"
                            HorizontalAlignment="Right"

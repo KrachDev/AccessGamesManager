@@ -91,9 +91,41 @@ namespace AccessGamesManager.Misc
 
         public string? GetSteamPath()
         {
-            string? path = (string?)Registry.GetValue(STEAM_REG_PATH, "SteamPath", null);
-            if (string.IsNullOrEmpty(path)) MessageBox.Error("Steam installation path not found in registry.");
-            return path;
+            (string KeyPath, string ValueName)[] regChecks =
+            {
+                (STEAM_REG_PATH, "SteamPath"),
+                (@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+                (@"HKEY_LOCAL_MACHINE\SOFTWARE\Valve\Steam", "InstallPath")
+            };
+
+            foreach (var (keyPath, valueName) in regChecks)
+            {
+                try
+                {
+                    if (Registry.GetValue(keyPath, valueName, null) is string raw &&
+                        !string.IsNullOrWhiteSpace(raw))
+                    {
+                        string normalized = raw.Trim().Replace('/', Path.DirectorySeparatorChar);
+                        if (Directory.Exists(normalized))
+                            return normalized;
+                    }
+                }
+                catch { /* try next key */ }
+            }
+
+            string[] fallbacks =
+            {
+                @"C:\Program Files (x86)\Steam",
+                @"C:\Program Files\Steam"
+            };
+            foreach (var fb in fallbacks)
+            {
+                if (Directory.Exists(fb))
+                    return fb;
+            }
+
+            MessageBox.Error("Steam installation path not found in registry.");
+            return null;
         }
 
         public async Task<string?> ResolveVanityURL(string vanityUrl)
@@ -233,30 +265,69 @@ namespace AccessGamesManager.Misc
 
         public string GetGameImages(string appID, int imageType)
         {
-            string baseDir = Path.Combine(STEAM_INSTALLTION_PATH, "appcache", "librarycache", appID);
-            if (imageType == 5)
-            {
-                if (!Directory.Exists(baseDir)) return "";
-                foreach (var sub in Directory.GetDirectories(baseDir))
-                {
-                    string candidate = Path.Combine(sub, "library_capsule.jpg");
-                    if (File.Exists(candidate)) return candidate;
-                }
+            if (string.IsNullOrWhiteSpace(STEAM_INSTALLTION_PATH) || string.IsNullOrWhiteSpace(appID))
                 return "";
-            }
-            string target = imageType switch
+
+            string cacheRoot = Path.Combine(STEAM_INSTALLTION_PATH.Replace('/', Path.DirectorySeparatorChar), "appcache", "librarycache");
+            if (!Directory.Exists(cacheRoot)) return "";
+
+            string[] fileNames = imageType switch
             {
-                1 => "library_header.jpg", 2 => "library_hero.jpg",
-                3 => "library_hero_blur.jpg", 4 => "logo.png", 6 => "icon.jpg", _ => ""
+                5 => new[] { "library_600x900.jpg", "library_capsule.jpg", "library_600x900.png", "library_capsule.png" },
+                1 => new[] { "library_header.jpg", "header.jpg", "library_header.png", "header.png" },
+                2 => new[] { "library_hero.jpg", "library_hero.png" },
+                3 => new[] { "library_hero_blur.jpg", "library_hero_blur.png" },
+                4 => new[] { "logo.png", "logo.jpg" },
+                6 => new[] { "icon.jpg", "icon.png" },
+                _ => Array.Empty<string>()
             };
-            if (string.IsNullOrEmpty(target) || !Directory.Exists(baseDir)) return "";
-            foreach (var sub in Directory.GetDirectories(baseDir))
+
+            if (fileNames.Length == 0) return "";
+
+            string appDir = Path.Combine(cacheRoot, appID);
+            if (Directory.Exists(appDir))
             {
-                string c = Path.Combine(sub, target);
-                if (File.Exists(c)) return c;
+                // Check direct files in appcache/librarycache/{appID}/
+                foreach (var name in fileNames)
+                {
+                    string direct = Path.Combine(appDir, name);
+                    if (File.Exists(direct) && new FileInfo(direct).Length > 512) return direct;
+                }
+
+                // Check hashed subdirectories in modern Steam cache layout
+                try
+                {
+                    foreach (var sub in Directory.GetDirectories(appDir))
+                    {
+                        foreach (var name in fileNames)
+                        {
+                            string candidate = Path.Combine(sub, name);
+                            if (File.Exists(candidate) && new FileInfo(candidate).Length > 512) return candidate;
+                        }
+                    }
+                }
+                catch { /* ignore unreadable dirs */ }
             }
-            string direct = Path.Combine(baseDir, target);
-            return File.Exists(direct) ? direct : "";
+
+            // Check legacy flat files: appcache/librarycache/{appID}_library_600x900.jpg etc.
+            string[] legacySuffixes = imageType switch
+            {
+                5 => new[] { "library_600x900.jpg", "library_capsule.jpg", "header.jpg" },
+                1 => new[] { "header.jpg", "library_header.jpg" },
+                2 => new[] { "library_hero.jpg" },
+                3 => new[] { "library_hero_blur.jpg" },
+                4 => new[] { "logo.png" },
+                6 => new[] { "icon.jpg" },
+                _ => Array.Empty<string>()
+            };
+
+            foreach (var suffix in legacySuffixes)
+            {
+                string flat = Path.Combine(cacheRoot, $"{appID}_{suffix}");
+                if (File.Exists(flat) && new FileInfo(flat).Length > 512) return flat;
+            }
+
+            return "";
         }
 
         public async Task<List<string>> GetOwnedGameNames(string vanityUrl)

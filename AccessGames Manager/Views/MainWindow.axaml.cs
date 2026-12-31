@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Concurrent;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using AccessGamesManager.Misc;
 using System.IO;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia;
@@ -11,6 +14,8 @@ using System.Linq;
 using System.Collections.Generic;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.Transformation;
+using Newtonsoft.Json.Linq;
 using Localization = AccessGamesManager.Misc.Localization;
 
 namespace AccessGames_Manager.Views
@@ -26,46 +31,141 @@ namespace AccessGames_Manager.Views
         private Avalonia.Threading.DispatcherTimer? _carouselTimer;
 
         // ── CDN cover download ────────────────────────────────────────────────────
-        private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        private static readonly HttpClient _http = CreateCoverHttpClient();
+        private static readonly SemaphoreSlim _coverSemaphore = new(6, 6);
+        private static readonly ConcurrentDictionary<string, Task<string?>> _inflightCovers = new();
         private static readonly string _coverCacheDir =
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                          "AccessGamesManager", "coverCache");
 
-        /// <summary>
-        /// Downloads the Steam portrait cover for <paramref name="appId"/> from the CDN
-        /// and returns the local file path. Returns null on failure.
-        /// </summary>
-        private static async Task<string?> DownloadGameCoverAsync(string appId)
+        private static HttpClient CreateCoverHttpClient()
+        {
+            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
+            return client;
+        }
+
+        private static bool IsValidImageBytes(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length < 1024) return false;
+            // JPEG: FF D8
+            if (bytes[0] == 0xFF && bytes[1] == 0xD8) return true;
+            // PNG: 89 50 4E 47
+            if (bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) return true;
+            // WEBP: RIFF....WEBP
+            if (bytes.Length >= 12 &&
+                bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F' &&
+                bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') return true;
+            return false;
+        }
+
+        private static bool IsValidCachedImage(string path)
         {
             try
             {
+                if (!File.Exists(path)) return false;
+                var info = new FileInfo(path);
+                if (info.Length < 1024) { File.Delete(path); return false; }
+                byte[] header = new byte[12];
+                using var fs = File.OpenRead(path);
+                int read = fs.Read(header, 0, header.Length);
+                if (read < 4) { File.Delete(path); return false; }
+                bool ok =
+                    (header[0] == 0xFF && header[1] == 0xD8) ||
+                    (header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47) ||
+                    (read >= 12 && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F' &&
+                     header[8] == 'W' && header[9] == 'E' && header[10] == 'B' && header[11] == 'P');
+                if (!ok) { File.Delete(path); return false; }
+                return true;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// Downloads the Steam portrait cover (or wide header fallback) for <paramref name="appId"/>
+        /// using modern shared.steamstatic.com CDNs and the Steam Store API as final fallback.
+        /// Validates image magic bytes and writes atomically to avoid corrupt cache files.
+        /// </summary>
+        private static Task<string?> DownloadGameCoverAsync(string appId)
+        {
+            if (string.IsNullOrWhiteSpace(appId))
+                return Task.FromResult<string?>(null);
+
+            return _inflightCovers.GetOrAdd(appId, id => FetchGameCoverCoreAsync(id));
+        }
+
+        private static async Task<string?> FetchGameCoverCoreAsync(string appId)
+        {
+            string dest = Path.Combine(_coverCacheDir, $"{appId}.jpg");
+            try
+            {
                 Directory.CreateDirectory(_coverCacheDir);
-                string dest = Path.Combine(_coverCacheDir, $"{appId}.jpg");
-                if (File.Exists(dest)) return dest;          // already cached
+                if (IsValidCachedImage(dest)) return dest;
 
-                // Try portrait cover first (600×900), then wide header (460×215)
-                string[] urls =
+                await _coverSemaphore.WaitAsync().ConfigureAwait(false);
+                try
                 {
-                    $"https://cdn.akamai.steamstatic.com/steam/apps/{appId}/library_600x900.jpg",
-                    $"https://cdn.akamai.steamstatic.com/steam/apps/{appId}/header.jpg"
-                };
+                    if (IsValidCachedImage(dest)) return dest;
 
-                foreach (var url in urls)
-                {
+                    string[] urls =
+                    {
+                        $"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appId}/library_600x900.jpg",
+                        $"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{appId}/library_600x900.jpg",
+                        $"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{appId}/library_600x900.jpg",
+                        $"https://cdn.akamai.steamstatic.com/steam/apps/{appId}/library_600x900.jpg",
+                        $"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appId}/header.jpg",
+                        $"https://cdn.akamai.steamstatic.com/steam/apps/{appId}/header.jpg"
+                    };
+
+                    foreach (var url in urls)
+                    {
+                        if (await TrySaveImageAsync(url, dest).ConfigureAwait(false))
+                            return dest;
+                    }
+
+                    // Final fallback: Steam Store API header_image (handles hashed/renamed asset URLs)
                     try
                     {
-                        byte[] bytes = await _http.GetByteArrayAsync(url);
-                        if (bytes.Length > 1024)             // ignore tiny error pages
+                        string json = await _http.GetStringAsync(
+                            $"https://store.steampowered.com/api/appdetails?appids={appId}&filters=basic").ConfigureAwait(false);
+                        var obj = JObject.Parse(json);
+                        var data = obj[appId]?["data"];
+                        string? apiImg = data?["header_image"]?.ToString() ?? data?["capsule_image"]?.ToString();
+                        if (!string.IsNullOrWhiteSpace(apiImg) &&
+                            await TrySaveImageAsync(apiImg, dest).ConfigureAwait(false))
                         {
-                            await File.WriteAllBytesAsync(dest, bytes);
                             return dest;
                         }
                     }
-                    catch { /* try next url */ }
+                    catch { /* ignore API fallback error */ }
+                }
+                finally
+                {
+                    _coverSemaphore.Release();
                 }
             }
             catch { /* ignore download failures silently */ }
+            finally
+            {
+                _inflightCovers.TryRemove(appId, out _);
+            }
             return null;
+        }
+
+        private static async Task<bool> TrySaveImageAsync(string url, string dest)
+        {
+            try
+            {
+                byte[] bytes = await _http.GetByteArrayAsync(url).ConfigureAwait(false);
+                if (!IsValidImageBytes(bytes)) return false;
+
+                string tmp = dest + $".{Guid.NewGuid():N}.tmp";
+                await File.WriteAllBytesAsync(tmp, bytes).ConfigureAwait(false);
+                File.Move(tmp, dest, overwrite: true);
+                return true;
+            }
+            catch { return false; }
         }
 
         public MainWindow()
@@ -92,6 +192,32 @@ namespace AccessGames_Manager.Views
         private void LoadLauncherPaths()
         {
             var paths = AccountConfigManager.GetLauncherPaths();
+            bool changed = false;
+
+            string ubi = LauncherNetworkManager.ResolveUbisoftFolder(paths.UbisoftConnectPath);
+            if (!string.IsNullOrWhiteSpace(ubi) && !string.Equals(ubi, paths.UbisoftConnectPath, StringComparison.OrdinalIgnoreCase))
+            {
+                paths.UbisoftConnectPath = ubi;
+                changed = true;
+            }
+
+            string epic = LauncherNetworkManager.ResolveEpicFolder(paths.EpicGamesPath);
+            if (!string.IsNullOrWhiteSpace(epic) && !string.Equals(epic, paths.EpicGamesPath, StringComparison.OrdinalIgnoreCase))
+            {
+                paths.EpicGamesPath = epic;
+                changed = true;
+            }
+
+            string ea = LauncherNetworkManager.ResolveEAFolder(paths.EAPlayPath);
+            if (!string.IsNullOrWhiteSpace(ea) && !string.Equals(ea, paths.EAPlayPath, StringComparison.OrdinalIgnoreCase))
+            {
+                paths.EAPlayPath = ea;
+                changed = true;
+            }
+
+            if (changed)
+                AccountConfigManager.SaveLauncherPaths(paths);
+
             UbiPathBox.Text = paths.UbisoftConnectPath;
             EpicPathBox.Text = paths.EpicGamesPath;
             EaPathBox.Text = paths.EAPlayPath;
@@ -218,36 +344,49 @@ namespace AccessGames_Manager.Views
             UnblockEaBTN.Content                = L("BtnAllow");
             UbiBlockedBadgeTXT.Text             = L("BadgeBlocked");
             UbiAllowedBadgeTXT.Text             = L("BadgeAllowed");
+            EpicBlockedBadgeTXT.Text            = L("BadgeBlocked");
+            EpicAllowedBadgeTXT.Text            = L("BadgeAllowed");
+            EaBlockedBadgeTXT.Text              = L("BadgeBlocked");
+            EaAllowedBadgeTXT.Text              = L("BadgeAllowed");
             UbiFolderLabelTXT.Text              = L("UbiFolderLabel");
             EpicFolderLabelTXT.Text             = L("EpicFolderLabel");
             EaFolderLabelTXT.Text               = L("EaFolderLabel");
             UbiStep1Text.Text                   = L("UbiStep1");
             UbiStep3Text.Text                   = L("UbiStep3");
 
-            var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "2.5.6";
+            var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "2.6.0";
             AboutVersionTXT.Text = "v" + version;
             AppVersionTXT.Text = $"AccessGames Manager v{version}";
 
             ParentWindow.FlowDirection = rtl;
         }
 
-        // â”€â”€â”€ NAV â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ─── NAV ──────────────────────────────────────────────────────────────────
         private void SetNav(Button btn, Control page)
         {
             foreach (var b in new[] { NavGames, NavAccounts, NavSettings, NavLaunchers, NavDebug })
             {
-                b.Classes.Remove("NavBtnActive");
+                b.Classes.Remove("Active");
                 if (!b.Classes.Contains("NavBtn")) b.Classes.Add("NavBtn");
             }
-            btn.Classes.Remove("NavBtn");
-            if (!btn.Classes.Contains("NavBtnActive")) btn.Classes.Add("NavBtnActive");
+            if (!btn.Classes.Contains("NavBtn")) btn.Classes.Add("NavBtn");
+            if (!btn.Classes.Contains("Active")) btn.Classes.Add("Active");
             _activeNav = btn;
 
-            PageGames.IsVisible    = page == PageGames;
-            PageAccounts.IsVisible = page == PageAccounts;
-            PageSettings.IsVisible = page == PageSettings;
+            PageGames.IsVisible     = page == PageGames;
+            PageAccounts.IsVisible  = page == PageAccounts;
+            PageSettings.IsVisible  = page == PageSettings;
             PageLaunchers.IsVisible = page == PageLaunchers;
-            PageDebug.IsVisible    = page == PageDebug;
+            PageDebug.IsVisible     = page == PageDebug;
+
+            // Subtle smooth page fade-in animation
+            page.Transitions = new Transitions
+            {
+                new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromMilliseconds(220) }
+            };
+            page.Opacity = 0.0;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => page.Opacity = 1.0,
+                Avalonia.Threading.DispatcherPriority.Render);
         }
 
         private void NavGames_Click(object? sender, RoutedEventArgs e)    => SetNav(NavGames, PageGames);
@@ -363,46 +502,95 @@ namespace AccessGames_Manager.Views
 
                 var card = new Border
                 {
-                    Width = 150, Margin = new Thickness(8),
-                    CornerRadius    = new CornerRadius(10),
-                    Background      = new SolidColorBrush(Color.FromRgb(18, 18, 28)),
-                    BorderBrush     = new SolidColorBrush(Color.FromRgb(35, 35, 55)),
+                    Width = 158, Margin = new Thickness(9),
+                    CornerRadius    = new CornerRadius(13),
+                    Background      = new SolidColorBrush(Color.FromRgb(18, 18, 32)),
+                    BorderBrush     = new SolidColorBrush(Color.FromRgb(38, 38, 66)),
                     BorderThickness = new Thickness(1),
                     ClipToBounds    = true,
+                    RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                    RenderTransform = TransformOperations.Identity,
+                    BoxShadow       = new BoxShadows(new BoxShadow
+                    {
+                        OffsetY = 6, Blur = 18, Color = Color.FromArgb(80, 0, 0, 0)
+                    }),
+                    Transitions = new Transitions
+                    {
+                        new BrushTransition { Property = Border.BorderBrushProperty, Duration = TimeSpan.FromMilliseconds(180) },
+                        new TransformOperationsTransition { Property = Visual.RenderTransformProperty, Duration = TimeSpan.FromMilliseconds(200) }
+                    },
                     Cursor          = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
                     [ToolTip.TipProperty] = $"AppID: {game.AppID}\n{Localization.Get("GameTooltipOwner")}: {activeOwner?.PersonaName ?? Localization.Get("UnknownOwner")}\n{Localization.Get("GameTooltipLaunch")}"
                 };
 
-                var coverBorder = new Border
+                var coverImage = new Border
                 {
-                    Height = 200,
-                    CornerRadius = new CornerRadius(10, 10, 0, 0),
+                    Height = 212,
+                    CornerRadius = new CornerRadius(12, 12, 0, 0),
+                    ClipToBounds = true,
+                    FlowDirection = FlowDirection.LeftToRight,
+                    Opacity = 1.0,
+                    Transitions = new Transitions
+                    {
+                        new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromMilliseconds(300) }
+                    }
+                };
+
+                // Bottom gradient scrim so covers blend cleanly into the card body
+                var coverScrim = new Border
+                {
+                    Height = 46,
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    IsHitTestVisible = false,
+                    Background = new LinearGradientBrush
+                    {
+                        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                        EndPoint   = new RelativePoint(0, 1, RelativeUnit.Relative),
+                        GradientStops = new GradientStops
+                        {
+                            new GradientStop(Color.FromArgb(0, 18, 18, 32), 0),
+                            new GradientStop(Color.FromArgb(230, 18, 18, 32), 1)
+                        }
+                    }
+                };
+
+                var coverPlaceholder = new TextBlock
+                {
+                    Text = game.Name, Foreground = Brushes.White, FontSize = 11,
+                    FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = TextAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment   = VerticalAlignment.Center,
+                    Margin = new Thickness(10)
+                };
+
+                var coverBorder = new Grid
+                {
+                    Height = 212,
                     ClipToBounds = true,
                     FlowDirection = FlowDirection.LeftToRight
                 };
+                coverBorder.Children.Add(coverImage);
+                coverBorder.Children.Add(coverScrim);
+
+                bool loadedLocal = false;
                 if (imagePath != null)
                 {
                     try
                     {
                         var bmp = new Bitmap(imagePath);
-                        coverBorder.Background = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                        coverImage.Background = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                        loadedLocal = true;
                     }
-                    catch { coverBorder.Background = BuildPlaceholderBrush(); }
+                    catch { loadedLocal = false; }
                 }
-                else
+
+                if (!loadedLocal)
                 {
                     // Show placeholder immediately, then load from CDN in the background
-                    coverBorder.Background = BuildPlaceholderBrush();
-                    coverBorder.Child = new TextBlock
-                    {
-                        Text = game.Name, Foreground = Brushes.White, FontSize = 11,
-                        FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                        VerticalAlignment   = VerticalAlignment.Center,
-                        Margin = new Thickness(8)
-                    };
+                    coverImage.Background = BuildPlaceholderBrush();
+                    coverBorder.Children.Insert(1, coverPlaceholder);
 
-                    // Fire-and-forget CDN download — updates the card when done
                     _ = Task.Run(async () =>
                     {
                         string? cdnPath = await DownloadGameCoverAsync(game.AppID);
@@ -412,24 +600,30 @@ namespace AccessGames_Manager.Views
                             try
                             {
                                 var bmp = new Bitmap(cdnPath);
-                                coverBorder.Background = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
-                                coverBorder.Child = null;   // remove the text placeholder
+                                coverImage.Opacity = 0.0;
+                                coverImage.Background = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                                coverBorder.Children.Remove(coverPlaceholder);
+                                Avalonia.Threading.Dispatcher.UIThread.Post(() => coverImage.Opacity = 1.0,
+                                    Avalonia.Threading.DispatcherPriority.Render);
                             }
-                            catch { /* bitmap load failed, keep placeholder */ }
+                            catch
+                            {
+                                try { File.Delete(cdnPath); } catch { }
+                            }
                         });
                     });
                 }
 
                 var info = new StackPanel
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(18, 18, 28))
+                    Background = new SolidColorBrush(Color.FromRgb(18, 18, 32))
                 };
 
                 info.Children.Add(new TextBlock
                 {
-                    Text = game.Name, Foreground = Brushes.White, FontSize = 11,
+                    Text = game.Name, Foreground = Brushes.White, FontSize = 11.5,
                     FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(8, 8, 8, 4), MaxWidth = 134
+                    Margin = new Thickness(9, 7, 9, 5), MaxWidth = 140
                 });
 
                 // ── Action row: [▶ Play] [⋯] ────────────────────────────────────
@@ -610,11 +804,17 @@ namespace AccessGames_Manager.Views
                 actionRow.Children.Add(playBtn);
                 actionRow.Children.Add(optionsBtn);
 
-                // ── Hover effect on card border ──────────────────────────────────
+                // ── Hover lift + glow effect on card ─────────────────────────────
                 card.PointerEntered += (s, e) =>
-                    card.BorderBrush = new SolidColorBrush(Color.FromRgb(108, 71, 255));
+                {
+                    card.BorderBrush = new SolidColorBrush(Color.FromRgb(124, 92, 255));
+                    card.RenderTransform = TransformOperations.Parse("translateY(-4px) scale(1.025)");
+                };
                 card.PointerExited  += (s, e) =>
-                    card.BorderBrush = new SolidColorBrush(Color.FromRgb(35, 35, 55));
+                {
+                    card.BorderBrush = new SolidColorBrush(Color.FromRgb(38, 38, 66));
+                    card.RenderTransform = TransformOperations.Identity;
+                };
 
                 // Clicking the cover also plays
                 coverBorder.PointerPressed += async (s, e) =>
@@ -838,18 +1038,37 @@ namespace AccessGames_Manager.Views
 
             var borderAccent = role == AccountRole.Personal
                 ? Color.FromRgb(255, 200, 40)
-                : Color.FromRgb(35, 35, 55);
+                : Color.FromRgb(38, 38, 66);
 
             var card = new Border
             {
-                Width = 190, CornerRadius = new CornerRadius(12),
-                Background = new SolidColorBrush(Color.FromRgb(18, 18, 28)),
+                Width = 196, CornerRadius = new CornerRadius(14),
+                Background = new SolidColorBrush(Color.FromRgb(18, 18, 32)),
                 BorderBrush = new SolidColorBrush(borderAccent),
-                BorderThickness = new Thickness(1), Margin = new Thickness(8),
+                BorderThickness = new Thickness(1), Margin = new Thickness(9),
+                RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                RenderTransform = TransformOperations.Identity,
+                BoxShadow = new BoxShadows(new BoxShadow
+                {
+                    OffsetY = 6, Blur = 18, Color = Color.FromArgb(72, 0, 0, 0)
+                }),
+                Transitions = new Transitions
+                {
+                    new BrushTransition { Property = Border.BorderBrushProperty, Duration = TimeSpan.FromMilliseconds(180) },
+                    new TransformOperationsTransition { Property = Visual.RenderTransformProperty, Duration = TimeSpan.FromMilliseconds(200) }
+                },
                 Child = content
             };
-            card.PointerEntered += (s, e) => card.BorderBrush = new SolidColorBrush(Color.FromRgb(108, 71, 255));
-            card.PointerExited  += (s, e) => card.BorderBrush = new SolidColorBrush(borderAccent);
+            card.PointerEntered += (s, e) =>
+            {
+                card.BorderBrush = new SolidColorBrush(Color.FromRgb(124, 92, 255));
+                card.RenderTransform = TransformOperations.Parse("translateY(-3px)");
+            };
+            card.PointerExited  += (s, e) =>
+            {
+                card.BorderBrush = new SolidColorBrush(borderAccent);
+                card.RenderTransform = TransformOperations.Identity;
+            };
             return card;
         }
 
@@ -949,36 +1168,65 @@ namespace AccessGames_Manager.Views
         private void RefreshLaunchersUI()
         {
             var paths = AccountConfigManager.GetLauncherPaths();
+            bool pathsChanged = false;
 
-            // Ubisoft
+            // Ubisoft (Registry + fallback auto-detection)
             string resolvedUbiPath = LauncherNetworkManager.ResolveUbisoftFolder(paths.UbisoftConnectPath);
             bool ubiFound = LauncherNetworkManager.CheckUbisoftFound(resolvedUbiPath);
             if (ubiFound && !string.Equals(resolvedUbiPath, paths.UbisoftConnectPath, StringComparison.OrdinalIgnoreCase))
             {
                 UbiPathBox.Text = resolvedUbiPath;
+                paths.UbisoftConnectPath = resolvedUbiPath;
+                pathsChanged = true;
             }
             UbiWarningTXT.IsVisible = !ubiFound;
             BlockUbiBTN.IsEnabled = ubiFound;
             UnblockUbiBTN.IsEnabled = ubiFound;
 
-            // Show block status badge
             bool ubiBlocked = LauncherNetworkManager.IsUbisoftBlocked();
             UbiBlockedBadge.IsVisible = ubiFound && ubiBlocked;
             UbiAllowedBadge.IsVisible = ubiFound && !ubiBlocked;
 
-            // Epic
-            bool epicFound = LauncherNetworkManager.CheckEpicFound(paths.EpicGamesPath);
+            // Epic (Registry + fallback auto-detection)
+            string resolvedEpicPath = LauncherNetworkManager.ResolveEpicFolder(paths.EpicGamesPath);
+            bool epicFound = LauncherNetworkManager.CheckEpicFound(resolvedEpicPath);
+            if (epicFound && !string.Equals(resolvedEpicPath, paths.EpicGamesPath, StringComparison.OrdinalIgnoreCase))
+            {
+                EpicPathBox.Text = resolvedEpicPath;
+                paths.EpicGamesPath = resolvedEpicPath;
+                pathsChanged = true;
+            }
             EpicWarningTXT.IsVisible = !epicFound;
             EpicPathFoundTXT.IsVisible = epicFound;
+            EpicPathFoundTXT.Text = epicFound ? resolvedEpicPath : Localization.Get("LauncherNotDetected");
             BlockEpicBTN.IsEnabled = epicFound;
             UnblockEpicBTN.IsEnabled = epicFound;
 
-            // EA
-            bool eaFound = LauncherNetworkManager.CheckEAFound(paths.EAPlayPath);
+            bool epicBlocked = LauncherNetworkManager.IsEpicBlocked();
+            EpicBlockedBadge.IsVisible = epicFound && epicBlocked;
+            EpicAllowedBadge.IsVisible = epicFound && !epicBlocked;
+
+            // EA Desktop (Registry + fallback auto-detection)
+            string resolvedEaPath = LauncherNetworkManager.ResolveEAFolder(paths.EAPlayPath);
+            bool eaFound = LauncherNetworkManager.CheckEAFound(resolvedEaPath);
+            if (eaFound && !string.Equals(resolvedEaPath, paths.EAPlayPath, StringComparison.OrdinalIgnoreCase))
+            {
+                EaPathBox.Text = resolvedEaPath;
+                paths.EAPlayPath = resolvedEaPath;
+                pathsChanged = true;
+            }
             EaWarningTXT.IsVisible = !eaFound;
             EaPathFoundTXT.IsVisible = eaFound;
+            EaPathFoundTXT.Text = eaFound ? resolvedEaPath : Localization.Get("LauncherNotDetected");
             BlockEaBTN.IsEnabled = eaFound;
             UnblockEaBTN.IsEnabled = eaFound;
+
+            bool eaBlocked = LauncherNetworkManager.IsEABlocked();
+            EaBlockedBadge.IsVisible = eaFound && eaBlocked;
+            EaAllowedBadge.IsVisible = eaFound && !eaBlocked;
+
+            if (pathsChanged)
+                AccountConfigManager.SaveLauncherPaths(paths);
         }
 
         private async void BlockUbiBTN_Click(object? sender, RoutedEventArgs e)
@@ -1209,30 +1457,32 @@ namespace AccessGames_Manager.Views
         private void BlockEpicBTN_Click(object? sender, RoutedEventArgs e)
         {
             var paths = AccountConfigManager.GetLauncherPaths();
-            LauncherNetworkManager.BlockEpic(paths.EpicGamesPath);
-            HandyControl.Controls.Growl.Success("Blocked Epic Games");
+            string resolved = LauncherNetworkManager.ResolveEpicFolder(paths.EpicGamesPath);
+            LauncherNetworkManager.BlockEpic(resolved);
+            HandyControl.Controls.Growl.Success(Localization.Get("GrowlBlockedEpic"));
             RefreshLaunchersUI();
         }
 
         private void UnblockEpicBTN_Click(object? sender, RoutedEventArgs e)
         {
             LauncherNetworkManager.UnblockRule(LauncherNetworkManager.RuleEpic);
-            HandyControl.Controls.Growl.Success("Allowed Epic Games");
+            HandyControl.Controls.Growl.Success(Localization.Get("GrowlAllowedEpic"));
             RefreshLaunchersUI();
         }
 
         private void BlockEaBTN_Click(object? sender, RoutedEventArgs e)
         {
             var paths = AccountConfigManager.GetLauncherPaths();
-            LauncherNetworkManager.BlockEA(paths.EAPlayPath);
-            HandyControl.Controls.Growl.Success("Blocked EA Desktop");
+            string resolved = LauncherNetworkManager.ResolveEAFolder(paths.EAPlayPath);
+            LauncherNetworkManager.BlockEA(resolved);
+            HandyControl.Controls.Growl.Success(Localization.Get("GrowlBlockedEa"));
             RefreshLaunchersUI();
         }
 
         private void UnblockEaBTN_Click(object? sender, RoutedEventArgs e)
         {
             LauncherNetworkManager.UnblockRule(LauncherNetworkManager.RuleEA);
-            HandyControl.Controls.Growl.Success("Allowed EA Desktop");
+            HandyControl.Controls.Growl.Success(Localization.Get("GrowlAllowedEa"));
             RefreshLaunchersUI();
         }
 

@@ -117,57 +117,233 @@ namespace AccessGamesManager.Misc
         public static bool IsEABlocked() => IsRuleActive(RuleEA);
 
         /// <summary>
-        /// Resolves the Ubisoft Game Launcher folder containing UplayWebCore.exe.
-        /// Checks the configured path first, then Windows Registry, then common default folders.
+        /// Resolves a launcher folder containing <paramref name="exeName"/> using:
+        /// 1. Configured path (and optional relative subfolders)
+        /// 2. Direct registry key/value pairs
+        /// 3. Windows Uninstall registry entries matching any name in <paramref name="uninstallKeywords"/>
+        /// 4. URL protocol handler command in HKEY_CLASSES_ROOT
+        /// 5. Common default installation directories
         /// </summary>
-        public static string ResolveUbisoftFolder(string configuredPath)
+        private static string ResolveLauncherFolder(
+            string configuredPath,
+            string exeName,
+            string[] relativeSubfolders,
+            (RegistryKey Root, string SubKey, string[] ValueNames)[] registryLocations,
+            string[] uninstallKeywords,
+            string[] protocolNames,
+            string[] fallbackPaths)
         {
-            if (!string.IsNullOrWhiteSpace(configuredPath) &&
-                File.Exists(Path.Combine(configuredPath, "UplayWebCore.exe")))
+            string? TryCandidate(string? raw)
             {
-                return configuredPath;
+                if (string.IsNullOrWhiteSpace(raw)) return null;
+                string cleaned = raw.Trim().Trim('"');
+
+                // Strip command arguments if a shell command string slipped through
+                int exeIdx = cleaned.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+                if (exeIdx >= 0)
+                    cleaned = cleaned.Substring(0, exeIdx + 4).Trim('"');
+
+                if (File.Exists(cleaned) && string.Equals(Path.GetFileName(cleaned), exeName, StringComparison.OrdinalIgnoreCase))
+                    return Path.GetDirectoryName(cleaned);
+
+                string dir = File.Exists(cleaned) ? (Path.GetDirectoryName(cleaned) ?? "") : cleaned;
+                if (string.IsNullOrWhiteSpace(dir)) return null;
+
+                // Strip trailing slash for clean checks
+                dir = dir.TrimEnd('\\', '/');
+
+                if (File.Exists(Path.Combine(dir, exeName)))
+                    return dir;
+
+                foreach (var rel in relativeSubfolders)
+                {
+                    string nested = Path.Combine(dir, rel);
+                    if (File.Exists(Path.Combine(nested, exeName)))
+                        return nested;
+                }
+
+                return null;
             }
 
-            (RegistryKey Root, string SubKey)[] registryLocations =
-            {
-                (Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Ubisoft\Ubisoft Game Launcher"),
-                (Registry.LocalMachine, @"SOFTWARE\Ubisoft\Ubisoft Game Launcher"),
-                (Registry.CurrentUser, @"SOFTWARE\Ubisoft\Ubisoft Game Launcher")
-            };
+            // 1. Configured path
+            var found = TryCandidate(configuredPath);
+            if (found != null) return found;
 
-            foreach (var (root, subKey) in registryLocations)
+            // 2. Direct registry keys
+            foreach (var (root, subKey, valueNames) in registryLocations)
             {
                 try
                 {
                     using var key = root.OpenSubKey(subKey);
-                    if (key?.GetValue("InstallDir") is string installDir &&
-                        !string.IsNullOrWhiteSpace(installDir) &&
-                        File.Exists(Path.Combine(installDir, "UplayWebCore.exe")))
+                    if (key == null) continue;
+                    foreach (var valueName in valueNames)
                     {
-                        return installDir;
+                        if (key.GetValue(valueName) is string val)
+                        {
+                            found = TryCandidate(val);
+                            if (found != null) return found;
+                        }
                     }
                 }
-                catch
-                {
-                    // Ignore unreadable registry keys and continue fallback chain
-                }
+                catch { /* ignore unreadable keys */ }
             }
 
-            string[] fallbackPaths =
+            // 3. Uninstall registry entries
+            (RegistryKey Root, string SubKey)[] uninstallRoots =
             {
-                @"C:\Program Files (x86)\Ubisoft\Ubisoft Game Launcher",
-                @"C:\Program Files\Ubisoft\Ubisoft Game Launcher",
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ubisoft Game Launcher")
+                (Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                (Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                (Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")
             };
 
+            foreach (var (root, subKey) in uninstallRoots)
+            {
+                try
+                {
+                    using var parent = root.OpenSubKey(subKey);
+                    if (parent == null) continue;
+                    foreach (var childName in parent.GetSubKeyNames())
+                    {
+                        try
+                        {
+                            using var child = parent.OpenSubKey(childName);
+                            if (child?.GetValue("DisplayName") is not string displayName) continue;
+
+                            bool matches = false;
+                            foreach (var kw in uninstallKeywords)
+                            {
+                                if (displayName.Contains(kw, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    matches = true;
+                                    break;
+                                }
+                            }
+                            if (!matches) continue;
+
+                            foreach (var valName in new[] { "InstallLocation", "DisplayIcon", "UninstallString" })
+                            {
+                                if (child.GetValue(valName) is string rawVal)
+                                {
+                                    // Strip trailing ",0" icon index from DisplayIcon
+                                    int comma = rawVal.LastIndexOf(',');
+                                    if (valName == "DisplayIcon" && comma > 0)
+                                        rawVal = rawVal.Substring(0, comma);
+
+                                    found = TryCandidate(rawVal);
+                                    if (found != null) return found;
+                                }
+                            }
+                        }
+                        catch { /* skip unreadable child */ }
+                    }
+                }
+                catch { /* ignore unreadable root */ }
+            }
+
+            // 4. URL protocol handlers (HKCR\<proto>\shell\open\command)
+            foreach (var proto in protocolNames)
+            {
+                try
+                {
+                    using var key = Registry.ClassesRoot.OpenSubKey($@"{proto}\shell\open\command");
+                    if (key?.GetValue(null) is string cmd)
+                    {
+                        found = TryCandidate(cmd);
+                        if (found != null) return found;
+                    }
+                }
+                catch { /* ignore */ }
+            }
+
+            // 5. Common default directories
             foreach (var path in fallbackPaths)
             {
-                if (File.Exists(Path.Combine(path, "UplayWebCore.exe")))
-                    return path;
+                found = TryCandidate(path);
+                if (found != null) return found;
             }
 
             return configuredPath;
         }
+
+        /// <summary>
+        /// Resolves the Ubisoft Game Launcher folder containing UplayWebCore.exe.
+        /// Checks configured path, Windows Registry (InstallDir, Uninstall, protocol), and default folders.
+        /// </summary>
+        public static string ResolveUbisoftFolder(string configuredPath) =>
+            ResolveLauncherFolder(
+                configuredPath,
+                "UplayWebCore.exe",
+                Array.Empty<string>(),
+                new[]
+                {
+                    (Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Ubisoft\Ubisoft Game Launcher", new[] { "InstallDir" }),
+                    (Registry.LocalMachine, @"SOFTWARE\Ubisoft\Ubisoft Game Launcher", new[] { "InstallDir" }),
+                    (Registry.CurrentUser, @"SOFTWARE\Ubisoft\Ubisoft Game Launcher", new[] { "InstallDir" })
+                },
+                new[] { "Ubisoft Connect", "Uplay" },
+                new[] { "uplay" },
+                new[]
+                {
+                    @"C:\Program Files (x86)\Ubisoft\Ubisoft Game Launcher",
+                    @"C:\Program Files\Ubisoft\Ubisoft Game Launcher",
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ubisoft Game Launcher")
+                });
+
+        /// <summary>
+        /// Resolves the Epic Games Launcher folder containing EpicGamesLauncher.exe.
+        /// Checks configured path, Windows Registry (Epic keys, Uninstall, protocol), and default folders.
+        /// </summary>
+        public static string ResolveEpicFolder(string configuredPath) =>
+            ResolveLauncherFolder(
+                configuredPath,
+                "EpicGamesLauncher.exe",
+                new[]
+                {
+                    @"Launcher\Portal\Binaries\Win64",
+                    @"Launcher\Portal\Binaries\Win32",
+                    @"Portal\Binaries\Win64",
+                    @"Portal\Binaries\Win32"
+                },
+                new[]
+                {
+                    (Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Epic Games\EpicGamesLauncher", new[] { "InstallLocation", "AppDataPath" }),
+                    (Registry.LocalMachine, @"SOFTWARE\Epic Games\EpicGamesLauncher", new[] { "InstallLocation", "AppDataPath" }),
+                    (Registry.CurrentUser, @"SOFTWARE\Epic Games\EpicGamesLauncher", new[] { "InstallLocation" }),
+                    (Registry.CurrentUser, @"SOFTWARE\Epic Games\EOS", new[] { "InstallLocation", "ModSdkCommand" })
+                },
+                new[] { "Epic Games Launcher" },
+                new[] { "com.epicgames.launcher" },
+                new[]
+                {
+                    @"C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win64",
+                    @"C:\Program Files\Epic Games\Launcher\Portal\Binaries\Win64",
+                    @"C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win32",
+                    @"C:\Program Files\Epic Games\Launcher\Portal\Binaries\Win32"
+                });
+
+        /// <summary>
+        /// Resolves the EA Desktop folder containing EADesktop.exe.
+        /// Checks configured path, Windows Registry (EA Desktop keys, Uninstall, protocol), and default folders.
+        /// </summary>
+        public static string ResolveEAFolder(string configuredPath) =>
+            ResolveLauncherFolder(
+                configuredPath,
+                "EADesktop.exe",
+                new[] { "EA Desktop" },
+                new[]
+                {
+                    (Registry.LocalMachine, @"SOFTWARE\Electronic Arts\EA Desktop", new[] { "ClientPath", "InstallLocation", "DesktopAppPath" }),
+                    (Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Electronic Arts\EA Desktop", new[] { "ClientPath", "InstallLocation", "DesktopAppPath" }),
+                    (Registry.CurrentUser, @"SOFTWARE\Electronic Arts\EA Desktop", new[] { "ClientPath", "InstallLocation", "DesktopAppPath" })
+                },
+                new[] { "EA app", "EA Desktop" },
+                new[] { "origin2", "ead", "ealink" },
+                new[]
+                {
+                    @"C:\Program Files\Electronic Arts\EA Desktop\EA Desktop",
+                    @"C:\Program Files (x86)\Electronic Arts\EA Desktop\EA Desktop",
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Electronic Arts", "EA Desktop", "EA Desktop")
+                });
 
         /// <summary>
         /// Closes running Ubisoft launcher processes so active sockets are dropped cleanly
@@ -249,13 +425,15 @@ namespace AccessGamesManager.Misc
 
         public static void BlockEpic(string folderPath)
         {
-            string exe = Path.Combine(folderPath, "EpicGamesLauncher.exe");
+            string resolved = ResolveEpicFolder(folderPath);
+            string exe = Path.Combine(resolved, "EpicGamesLauncher.exe");
             BlockExecutables(RuleEpic, exe);
         }
 
         public static void BlockEA(string folderPath)
         {
-            string exe = Path.Combine(folderPath, "EADesktop.exe");
+            string resolved = ResolveEAFolder(folderPath);
+            string exe = Path.Combine(resolved, "EADesktop.exe");
             BlockExecutables(RuleEA, exe);
         }
 
@@ -267,12 +445,14 @@ namespace AccessGamesManager.Misc
 
         public static bool CheckEpicFound(string folderPath)
         {
-            return File.Exists(Path.Combine(folderPath, "EpicGamesLauncher.exe"));
+            string resolved = ResolveEpicFolder(folderPath);
+            return !string.IsNullOrWhiteSpace(resolved) && File.Exists(Path.Combine(resolved, "EpicGamesLauncher.exe"));
         }
 
         public static bool CheckEAFound(string folderPath)
         {
-            return File.Exists(Path.Combine(folderPath, "EADesktop.exe"));
+            string resolved = ResolveEAFolder(folderPath);
+            return !string.IsNullOrWhiteSpace(resolved) && File.Exists(Path.Combine(resolved, "EADesktop.exe"));
         }
 
         public static List<string> GetEnabledNetworkAdapters()
