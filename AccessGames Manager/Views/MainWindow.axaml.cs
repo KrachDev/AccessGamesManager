@@ -354,7 +354,7 @@ namespace AccessGames_Manager.Views
             UbiStep1Text.Text                   = L("UbiStep1");
             UbiStep3Text.Text                   = L("UbiStep3");
 
-            var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "2.6.0";
+            var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "2.7.0";
             AboutVersionTXT.Text = "v" + version;
             AppVersionTXT.Text = $"AccessGames Manager v{version}";
 
@@ -436,13 +436,22 @@ namespace AccessGames_Manager.Views
             NetworkDot.Fill       = new SolidColorBrush(c);
             NetworkTXT.Text       = blocked ? Localization.Get("Offline") : Localization.Get("Online");
             NetworkTXT.Foreground = new SolidColorBrush(c);
+            SidebarNetCard.Background  = blocked
+                ? new SolidColorBrush(Color.FromRgb(32, 13, 22))
+                : new SolidColorBrush(Color.FromRgb(13, 29, 23));
+            SidebarNetCard.BorderBrush = blocked
+                ? new SolidColorBrush(Color.FromRgb(84, 31, 62))
+                : new SolidColorBrush(Color.FromRgb(27, 69, 51));
 
             BadgeDot.Fill                = new SolidColorBrush(c);
             FirewallStatusTXT.Text       = blocked ? Localization.Get("OFFLINE") : Localization.Get("ONLINE");
             FirewallStatusTXT.Foreground = new SolidColorBrush(c);
             BadgeBorder.Background       = blocked
-                ? new SolidColorBrush(Color.FromRgb(42, 10, 10))
-                : new SolidColorBrush(Color.FromRgb(10, 42, 10));
+                ? new SolidColorBrush(Color.FromRgb(44, 17, 36))
+                : new SolidColorBrush(Color.FromRgb(11, 44, 32));
+            BadgeBorder.BorderBrush      = blocked
+                ? new SolidColorBrush(Color.FromRgb(84, 31, 62))
+                : new SolidColorBrush(Color.FromRgb(27, 87, 60));
             FirewallDescTXT.Text = blocked ? Localization.Get("FirewallDescOff") : Localization.Get("FirewallDescOn");
             SetStatus(blocked ? Localization.Get("StatusBlocked") : Localization.Get("StatusOpen"));
         }
@@ -474,6 +483,7 @@ namespace AccessGames_Manager.Views
 
             int count = GamesWraper.Children.Count;
             GamesCountLBL.Text = $"{count} {Localization.Get("GamesCount")}";
+            GamesEmptyState.IsVisible = count == 0;
             SetStatus(Localization.GetF("StatusLoadedGames", count));
         }
 
@@ -502,17 +512,18 @@ namespace AccessGames_Manager.Views
 
                 var card = new Border
                 {
-                    Width = 158, Margin = new Thickness(9),
-                    CornerRadius    = new CornerRadius(13),
-                    Background      = new SolidColorBrush(Color.FromRgb(18, 18, 32)),
-                    BorderBrush     = new SolidColorBrush(Color.FromRgb(38, 38, 66)),
+                    Width = 166, Margin = new Thickness(9),
+                    CornerRadius    = new CornerRadius(14),
+                    Background      = new SolidColorBrush(Color.FromRgb(18, 18, 34)),
+                    BorderBrush     = new SolidColorBrush(Color.FromRgb(38, 38, 68)),
                     BorderThickness = new Thickness(1),
                     ClipToBounds    = true,
+                    FlowDirection   = FlowDirection.LeftToRight,
                     RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
                     RenderTransform = TransformOperations.Identity,
                     BoxShadow       = new BoxShadows(new BoxShadow
                     {
-                        OffsetY = 6, Blur = 18, Color = Color.FromArgb(80, 0, 0, 0)
+                        OffsetY = 8, Blur = 22, Color = Color.FromArgb(90, 0, 0, 0)
                     }),
                     Transitions = new Transitions
                     {
@@ -523,23 +534,27 @@ namespace AccessGames_Manager.Views
                     [ToolTip.TipProperty] = $"AppID: {game.AppID}\n{Localization.Get("GameTooltipOwner")}: {activeOwner?.PersonaName ?? Localization.Get("UnknownOwner")}\n{Localization.Get("GameTooltipLaunch")}"
                 };
 
-                var coverImage = new Border
+                // Use Image control inside explicit LTR Grid so covers are NEVER mirrored in RTL mode
+                var coverImg = new Image
                 {
-                    Height = 212,
-                    CornerRadius = new CornerRadius(12, 12, 0, 0),
-                    ClipToBounds = true,
+                    Stretch = Stretch.UniformToFill,
                     FlowDirection = FlowDirection.LeftToRight,
                     Opacity = 1.0,
                     Transitions = new Transitions
                     {
-                        new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromMilliseconds(300) }
+                        new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromMilliseconds(320) }
                     }
                 };
+                RenderOptions.SetBitmapInterpolationMode(coverImg, BitmapInterpolationMode.HighQuality);
 
-                // Bottom gradient scrim so covers blend cleanly into the card body
+                var coverBackdrop = new Border
+                {
+                    Background = BuildPlaceholderBrush()
+                };
+
                 var coverScrim = new Border
                 {
-                    Height = 46,
+                    Height = 64,
                     VerticalAlignment = VerticalAlignment.Bottom,
                     IsHitTestVisible = false,
                     Background = new LinearGradientBrush
@@ -548,38 +563,61 @@ namespace AccessGames_Manager.Views
                         EndPoint   = new RelativePoint(0, 1, RelativeUnit.Relative),
                         GradientStops = new GradientStops
                         {
-                            new GradientStop(Color.FromArgb(0, 18, 18, 32), 0),
-                            new GradientStop(Color.FromArgb(230, 18, 18, 32), 1)
+                            new GradientStop(Color.FromArgb(0, 18, 18, 34), 0),
+                            new GradientStop(Color.FromArgb(245, 18, 18, 34), 1)
                         }
+                    }
+                };
+
+                var ownerPill = new Border
+                {
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Margin = new Thickness(8),
+                    Padding = new Thickness(8, 3, 8, 3),
+                    CornerRadius = new CornerRadius(999),
+                    Background = new SolidColorBrush(Color.FromArgb(190, 10, 10, 20)),
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(90, 155, 123, 255)),
+                    BorderThickness = new Thickness(1),
+                    IsHitTestVisible = false,
+                    Child = new TextBlock
+                    {
+                        Text = activeOwner?.PersonaName ?? Localization.Get("UnknownOwner"),
+                        Foreground = new SolidColorBrush(Color.FromRgb(220, 210, 255)),
+                        FontSize = 9.5,
+                        FontWeight = FontWeight.SemiBold,
+                        MaxWidth = 110,
+                        TextTrimming = TextTrimming.CharacterEllipsis
                     }
                 };
 
                 var coverPlaceholder = new TextBlock
                 {
-                    Text = game.Name, Foreground = Brushes.White, FontSize = 11,
+                    Text = game.Name, Foreground = Brushes.White, FontSize = 12,
                     FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
                     TextAlignment = TextAlignment.Center,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment   = VerticalAlignment.Center,
-                    Margin = new Thickness(10)
+                    Margin = new Thickness(12)
                 };
 
                 var coverBorder = new Grid
                 {
-                    Height = 212,
+                    Height = 222,
                     ClipToBounds = true,
                     FlowDirection = FlowDirection.LeftToRight
                 };
-                coverBorder.Children.Add(coverImage);
+                coverBorder.Children.Add(coverBackdrop);
+                coverBorder.Children.Add(coverImg);
                 coverBorder.Children.Add(coverScrim);
+                coverBorder.Children.Add(ownerPill);
 
                 bool loadedLocal = false;
                 if (imagePath != null)
                 {
                     try
                     {
-                        var bmp = new Bitmap(imagePath);
-                        coverImage.Background = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                        coverImg.Source = new Bitmap(imagePath);
                         loadedLocal = true;
                     }
                     catch { loadedLocal = false; }
@@ -587,10 +625,7 @@ namespace AccessGames_Manager.Views
 
                 if (!loadedLocal)
                 {
-                    // Show placeholder immediately, then load from CDN in the background
-                    coverImage.Background = BuildPlaceholderBrush();
-                    coverBorder.Children.Insert(1, coverPlaceholder);
-
+                    coverBorder.Children.Insert(2, coverPlaceholder);
                     _ = Task.Run(async () =>
                     {
                         string? cdnPath = await DownloadGameCoverAsync(game.AppID);
@@ -600,10 +635,10 @@ namespace AccessGames_Manager.Views
                             try
                             {
                                 var bmp = new Bitmap(cdnPath);
-                                coverImage.Opacity = 0.0;
-                                coverImage.Background = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                                coverImg.Opacity = 0.0;
+                                coverImg.Source = bmp;
                                 coverBorder.Children.Remove(coverPlaceholder);
-                                Avalonia.Threading.Dispatcher.UIThread.Post(() => coverImage.Opacity = 1.0,
+                                Avalonia.Threading.Dispatcher.UIThread.Post(() => coverImg.Opacity = 1.0,
                                     Avalonia.Threading.DispatcherPriority.Render);
                             }
                             catch
@@ -616,30 +651,33 @@ namespace AccessGames_Manager.Views
 
                 var info = new StackPanel
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(18, 18, 32))
+                    Background = new SolidColorBrush(Color.FromRgb(18, 18, 34)),
+                    FlowDirection = Localization.IsRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight
                 };
 
                 info.Children.Add(new TextBlock
                 {
-                    Text = game.Name, Foreground = Brushes.White, FontSize = 11.5,
-                    FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(9, 7, 9, 5), MaxWidth = 140
+                    Text = game.Name, Foreground = Brushes.White, FontSize = 12,
+                    FontWeight = FontWeight.SemiBold,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    MaxLines = 1,
+                    Margin = new Thickness(10, 6, 10, 8),
+                    [ToolTip.TipProperty] = game.Name
                 });
 
                 // ── Action row: [▶ Play] [⋯] ────────────────────────────────────
                 var playBtn = new Button
                 {
-                    Content             = Localization.Get("PlayBtn"),
-                    FontSize            = 11,
-                    FontWeight          = FontWeight.SemiBold,
-                    Foreground          = Brushes.White,
-                    Background          = new SolidColorBrush(Color.FromRgb(108, 71, 255)),
-                    CornerRadius        = new CornerRadius(6),
-                    Padding             = new Thickness(0, 6, 0, 6),
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Content                    = Localization.Get("PlayBtn"),
+                    FontSize                   = 11.5,
+                    Height                     = 32,
+                    Padding                    = new Thickness(0),
+                    CornerRadius               = new CornerRadius(8),
+                    HorizontalAlignment        = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Center,
-                    Cursor              = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand)
+                    Margin                     = new Thickness(0, 0, 6, 0)
                 };
+                playBtn.Classes.Add("PrimaryBtn");
                 playBtn.Click += async (s, e) =>
                 {
                     e.Handled = true;
@@ -775,18 +813,13 @@ namespace AccessGames_Manager.Views
                 {
                     Content      = "⋯",
                     FontSize     = 14,
-                    Foreground   = new SolidColorBrush(Color.FromRgb(140, 140, 180)),
-                    Background   = new SolidColorBrush(Color.FromRgb(28, 28, 42)),
-                    BorderBrush  = new SolidColorBrush(Color.FromRgb(50, 50, 75)),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(6),
-                    Width        = 30,
+                    Width        = 32,
+                    Height       = 32,
+                    CornerRadius = new CornerRadius(8),
                     Padding      = new Thickness(0),
-                    HorizontalContentAlignment = HorizontalAlignment.Center,
-                    VerticalContentAlignment   = VerticalAlignment.Center,
-                    Cursor       = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
                     [ToolTip.TipProperty] = "Options"
                 };
+                optionsBtn.Classes.Add("SecondaryBtn");
                 Avalonia.Controls.Primitives.FlyoutBase.SetAttachedFlyout(optionsBtn, optionsFlyout);
                 optionsBtn.Click += (s, e) =>
                 {
@@ -923,6 +956,7 @@ namespace AccessGames_Manager.Views
                 if (card != null) GamesWraper.Children.Add(card);
             }
             GamesCountLBL.Text = $"{GamesWraper.Children.Count} {Localization.Get("GamesCount")}";
+            GamesEmptyState.IsVisible = GamesWraper.Children.Count == 0;
         }
 
         private void RefreshGamesBtn_Click(object? sender, RoutedEventArgs e) => LoadGamesTab();
@@ -943,50 +977,65 @@ namespace AccessGames_Manager.Views
         private Control BuildAccountCard(SteamUserEntry user)
         {
             var role = AccountConfigManager.GetRole(user.AccountID ?? "");
+            bool isPersonal = role == AccountRole.Personal;
+            var accentColor = isPersonal ? Color.FromRgb(251, 191, 36) : Color.FromRgb(124, 92, 255);
+            var borderAccent = isPersonal ? Color.FromArgb(140, 251, 191, 36) : Color.FromRgb(38, 38, 68);
 
-            var avatarBorder = new Border
+            // Avatar ring + actual Image control in explicit LTR so avatars never mirror
+            var avatarHost = new Border
             {
-                Width = 56, Height = 56, CornerRadius = new CornerRadius(28),
-                ClipToBounds = true, Margin = new Thickness(0, 0, 0, 8)
+                Width = 64, Height = 64, CornerRadius = new CornerRadius(32),
+                ClipToBounds = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(180, accentColor.R, accentColor.G, accentColor.B)),
+                BorderThickness = new Thickness(2),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 10),
+                Background = new SolidColorBrush(Color.FromRgb(40, 32, 82))
             };
-            if (File.Exists(user.AvatarImage))
+            bool avatarLoaded = false;
+            if (!string.IsNullOrEmpty(user.AvatarImage) && File.Exists(user.AvatarImage))
             {
-                try { avatarBorder.Background = new ImageBrush(new Bitmap(user.AvatarImage!)) { Stretch = Stretch.UniformToFill }; }
-                catch { avatarBorder.Background = BuildPlaceholderBrush(); }
-            }
-            else
-            {
-                avatarBorder.Background = new SolidColorBrush(Color.FromRgb(108, 71, 255));
-                string initials = user.PersonaName?.Length > 0 ? user.PersonaName[0].ToString().ToUpper() : "?";
-                avatarBorder.Child = new TextBlock
+                try
                 {
-                    Text = initials, Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeight.Bold,
+                    var img = new Image { Stretch = Stretch.UniformToFill, FlowDirection = FlowDirection.LeftToRight };
+                    RenderOptions.SetBitmapInterpolationMode(img, BitmapInterpolationMode.HighQuality);
+                    img.Source = new Bitmap(user.AvatarImage);
+                    avatarHost.Child = img;
+                    avatarLoaded = true;
+                }
+                catch { avatarLoaded = false; }
+            }
+            if (!avatarLoaded)
+            {
+                string initials = !string.IsNullOrEmpty(user.PersonaName) ? user.PersonaName[0].ToString().ToUpper() : "?";
+                avatarHost.Child = new TextBlock
+                {
+                    Text = initials, Foreground = Brushes.White, FontSize = 24, FontWeight = FontWeight.Bold,
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
                 };
             }
 
-            var (badgeKey, badgeColor) = role == AccountRole.Personal
-                ? ("RolePersonal", Color.FromRgb(255, 200, 40))
-                : ("RoleAccess",   Color.FromRgb(108, 71, 255));
-
+            string badgeKey = isPersonal ? "RolePersonal" : "RoleAccess";
             var roleBadge = new Border
             {
-                Background      = new SolidColorBrush(Color.FromArgb(40, badgeColor.R, badgeColor.G, badgeColor.B)),
-                BorderBrush     = new SolidColorBrush(Color.FromArgb(120, badgeColor.R, badgeColor.G, badgeColor.B)),
-                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 0, 8),
+                Background      = new SolidColorBrush(Color.FromArgb(40, accentColor.R, accentColor.G, accentColor.B)),
+                BorderBrush     = new SolidColorBrush(Color.FromArgb(120, accentColor.R, accentColor.G, accentColor.B)),
+                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(999),
+                Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 0, 10),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Child = new TextBlock
                 {
                     Text = Localization.Get(badgeKey),
-                    Foreground = new SolidColorBrush(badgeColor),
-                    FontSize = 10, FontWeight = FontWeight.SemiBold
+                    Foreground = new SolidColorBrush(accentColor),
+                    FontSize = 10.5, FontWeight = FontWeight.Bold
                 }
             };
 
             var rolePicker = new ComboBox
             {
-                Margin = new Thickness(0, 0, 0, 8), FontSize = 11,
+                Margin = new Thickness(0, 0, 0, 8), FontSize = 11.5,
+                Height = 32,
                 HorizontalAlignment = HorizontalAlignment.Stretch
             };
             rolePicker.Items.Add(AccountRole.Access.ToString());
@@ -1002,16 +1051,20 @@ namespace AccessGames_Manager.Views
                 }
             };
 
-            string btnLabel = AccountConfigManager.IsNormalLogin(user.AccountID ?? "")
+            bool isOnlineBtn = AccountConfigManager.IsNormalLogin(user.AccountID ?? "");
+            string btnLabel = isOnlineBtn
                 ? Localization.Get("SwitchBtnOnline")
                 : Localization.Get("SwitchBtnOffline");
 
             var switchBtn = new Button
             {
                 Content = btnLabel,
+                Height = 34,
+                FontSize = 11.5,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 [ToolTip.TipProperty] = $"{Localization.Get("SwitchTooltip")} {user.AccountName}"
             };
+            switchBtn.Classes.Add(isOnlineBtn ? "SuccessBtn" : "PrimaryBtn");
             switchBtn.Click += (s, e) =>
             {
                 SetStatus(Localization.GetF("StatusSwitching", user.PersonaName ?? ""));
@@ -1019,45 +1072,63 @@ namespace AccessGames_Manager.Views
                 RefreshFirewallStatus();
             };
 
-            var content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12) };
-            content.Children.Add(avatarBorder);
-            content.Children.Add(roleBadge);
-            content.Children.Add(new TextBlock
+            var body = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(14, 14, 14, 14)
+            };
+            body.Children.Add(avatarHost);
+            body.Children.Add(roleBadge);
+            body.Children.Add(new TextBlock
             {
                 Text = user.PersonaName, Foreground = Brushes.White, FontWeight = FontWeight.Bold,
-                FontSize = 13, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 150, Margin = new Thickness(0, 0, 0, 2)
+                FontSize = 13.5, TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1,
+                Margin = new Thickness(0, 0, 0, 2),
+                [ToolTip.TipProperty] = user.PersonaName
             });
-            content.Children.Add(new TextBlock
+            body.Children.Add(new TextBlock
             {
-                Text = user.AccountName, Foreground = new SolidColorBrush(Color.FromRgb(136, 136, 170)),
-                FontSize = 11, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8)
+                Text = "@" + (user.AccountName ?? ""),
+                Foreground = new SolidColorBrush(Color.FromRgb(128, 132, 174)),
+                FontSize = 11, TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1,
+                FlowDirection = FlowDirection.LeftToRight,
+                Margin = new Thickness(0, 0, 0, 12)
             });
-            content.Children.Add(rolePicker);
-            content.Children.Add(switchBtn);
+            body.Children.Add(rolePicker);
+            body.Children.Add(switchBtn);
 
-            var borderAccent = role == AccountRole.Personal
-                ? Color.FromRgb(255, 200, 40)
-                : Color.FromRgb(38, 38, 66);
+            var topStrip = new Border
+            {
+                Height = 3,
+                Background = new SolidColorBrush(accentColor),
+                CornerRadius = new CornerRadius(14, 14, 0, 0)
+            };
+
+            var wrapper = new StackPanel();
+            wrapper.Children.Add(topStrip);
+            wrapper.Children.Add(body);
 
             var card = new Border
             {
-                Width = 196, CornerRadius = new CornerRadius(14),
-                Background = new SolidColorBrush(Color.FromRgb(18, 18, 32)),
+                Width = 214, CornerRadius = new CornerRadius(14),
+                ClipToBounds = true,
+                Background = new SolidColorBrush(Color.FromRgb(18, 18, 34)),
                 BorderBrush = new SolidColorBrush(borderAccent),
                 BorderThickness = new Thickness(1), Margin = new Thickness(9),
                 RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
                 RenderTransform = TransformOperations.Identity,
                 BoxShadow = new BoxShadows(new BoxShadow
                 {
-                    OffsetY = 6, Blur = 18, Color = Color.FromArgb(72, 0, 0, 0)
+                    OffsetY = 8, Blur = 22, Color = Color.FromArgb(80, 0, 0, 0)
                 }),
                 Transitions = new Transitions
                 {
                     new BrushTransition { Property = Border.BorderBrushProperty, Duration = TimeSpan.FromMilliseconds(180) },
                     new TransformOperationsTransition { Property = Visual.RenderTransformProperty, Duration = TimeSpan.FromMilliseconds(200) }
                 },
-                Child = content
+                Child = wrapper
             };
             card.PointerEntered += (s, e) =>
             {
@@ -1483,6 +1554,22 @@ namespace AccessGames_Manager.Views
         {
             LauncherNetworkManager.UnblockRule(LauncherNetworkManager.RuleEA);
             HandyControl.Controls.Growl.Success(Localization.Get("GrowlAllowedEa"));
+            RefreshLaunchersUI();
+        }
+
+        private void AutoDetectPathsBTN_Click(object? sender, RoutedEventArgs e)
+        {
+            var paths = new LauncherPaths
+            {
+                UbisoftConnectPath = LauncherNetworkManager.ResolveUbisoftFolder(""),
+                EpicGamesPath      = LauncherNetworkManager.ResolveEpicFolder(""),
+                EAPlayPath         = LauncherNetworkManager.ResolveEAFolder("")
+            };
+            UbiPathBox.Text  = paths.UbisoftConnectPath;
+            EpicPathBox.Text = paths.EpicGamesPath;
+            EaPathBox.Text   = paths.EAPlayPath;
+            AccountConfigManager.SaveLauncherPaths(paths);
+            HandyControl.Controls.Growl.Success("Auto-detected launcher paths from registry");
             RefreshLaunchersUI();
         }
 

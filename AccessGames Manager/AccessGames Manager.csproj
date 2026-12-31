@@ -6,9 +6,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <Version>2.6.0</Version>
-    <AssemblyVersion>2.6.0.0</AssemblyVersion>
-    <FileVersion>2.6.0.0</FileVersion>
+    <Version>2.7.0</Version>
+    <AssemblyVersion>2.7.0.0</AssemblyVersion>
+    <FileVersion>2.7.0.0</FileVersion>
     <AssemblyName>AccessGames Manager</AssemblyName>
     <RootNamespace>AccessGames_Manager</RootNamespace>
     <Product>AccessGames Manager</Product>
@@ -19,7 +19,7 @@
     <PackageProjectUrl>https://github.com/KrachDev/AccessGamesManager</PackageProjectUrl>
     <RepositoryUrl>https://github.com/KrachDev/AccessGamesManager</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <InformationalVersion>2.6.0</InformationalVersion>
+    <InformationalVersion>2.7.0</InformationalVersion>
 
     <!-- ═══════════════════════════════════════════════════ -->
     <!-- SLIM BUILD OPTIMIZATION - TARGET 30MB MAX         -->

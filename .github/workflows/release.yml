@@ -79,7 +79,7 @@ jobs:
           $title = if (-not [string]::IsNullOrWhiteSpace($env:INPUT_TITLE)) { $env:INPUT_TITLE } else { "Update $($tag.TrimStart('v'))" }
           $notes = $env:INPUT_NOTES
           if ([string]::IsNullOrWhiteSpace($notes)) {
-            $notes = "- Upgraded desktop UI with glass cards, smooth hover lift, active nav tab indicator & page fade transitions`n- Fixed Steam game cover loading (modern shared Steam CDNs, Store API fallback, magic-byte cache validation & atomic writes)`n- Added Windows Registry auto-detection for Epic Games, EA Desktop, Ubisoft Connect & Steam (plus blocked/allowed badges on all launchers)`n- Redesigned landing page with 3D preview tilt, sliding tabs, ambient particles, spotlight bento grid & interactive firewall demo"
+            $notes = "- Complete UI rework: modern sidebar navigation shell, uniform poster game cards, uniform account cards with role accent strips, centered Launchers & Settings dashboards, and color-coded launcher badges`n- Fixed RTL mirroring bug on game cover images, avatars, brand header, and file paths`n- Added Auto-Detect button on Launchers page to re-scan Windows Registry for Ubisoft, Epic & EA"
           }
 
           gh release view $tag *> $null

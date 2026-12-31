@@ -100,7 +100,7 @@ namespace AccessGamesManager.Misc
             ["OFFLINE"]              = new() { [AppLanguage.English] = "OFFLINE",                     [AppLanguage.French] = "HORS LIGNE",                       [AppLanguage.Darija] = "أوفلاين", [AppLanguage.Arabic] = "غير متصل" },
 
             // ── App version footer ────────────────────────────────────────────
-            ["AppVersion"]           = new() { [AppLanguage.English] = "AccessGames Manager v2.6.0",    [AppLanguage.French] = "AccessGames Manager v2.6.0",         [AppLanguage.Darija] = "AccessGames Manager v2.6.0", [AppLanguage.Arabic] = "AccessGames Manager v2.6.0" },
+            ["AppVersion"]           = new() { [AppLanguage.English] = "AccessGames Manager v2.7.0",    [AppLanguage.French] = "AccessGames Manager v2.7.0",         [AppLanguage.Darija] = "AccessGames Manager v2.7.0", [AppLanguage.Arabic] = "AccessGames Manager v2.7.0" },
 
             // ── Launchers page ────────────────────────────────────────────────
             ["LaunchersTitle"]       = new() { [AppLanguage.English] = "Game Launchers",              [AppLanguage.French] = "Lanceurs de jeux",                 [AppLanguage.Darija] = "اللانشرات ديال الألعاب", [AppLanguage.Arabic] = "مشغلات الألعاب" },
