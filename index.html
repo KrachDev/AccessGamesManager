@@ -4,13 +4,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AccessGames Manager — جيري الحسابات ديال ستيم للويندوز</title>
+  <title>AccessGames Manager — جيري حسابات ستيم واللانشرات بحال محترف</title>
   <meta name="description"
-    content="بدل بين الحسابات ديال ستيم بضغطة وحدة. شوف ݣاع الألعاب ديالك، تحكم فالكونيكسيون، وجيري بزاف دالحسابات - كولشي من برنامج خفيف للويندوز." />
+    content="بدل بين حسابات ستيم بضغطة وحدة، شوف ݣاع الألعاب ديالك بالصور ديالها، واكتاشف Ubisoft و Epic و EA أوتوماتيك من الـ Registry — كولشي من برنامج خفيف للويندوز." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Oxanium:wght@600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Oxanium:wght@600;700;800&display=swap"
     rel="stylesheet" />
 
   <style>
@@ -23,22 +23,22 @@
     }
 
     :root {
-      --bg: #08080F;
+      --bg: #07070E;
       --bg2: #0D0D1A;
-      --bg3: #121222;
-      --bg4: #181830;
-      --border: #1C1C32;
-      --border2: #252540;
+      --bg3: #131326;
+      --bg4: #1A1A34;
+      --border: rgba(140, 120, 255, 0.12);
+      --border-strong: rgba(140, 120, 255, 0.3);
       --purple: #6C47FF;
-      --purple2: #9070FF;
-      --purple3: #4B2FCC;
-      --green: #3DFFA0;
-      --red: #FF5555;
-      --blue: #50A0FF;
+      --purple2: #9B7BFF;
+      --cyan: #38BDF8;
+      --green: #34D399;
+      --red: #FB7185;
+      --amber: #FBBF24;
       --white: #FFFFFF;
-      --off: #E8E8F5;
-      --muted: #7777AA;
-      --muted2: #44445A;
+      --off: #EBEBFF;
+      --muted: #8E8EB8;
+      --muted2: #58587E;
     }
 
     html {
@@ -48,10 +48,35 @@
     body {
       background: var(--bg);
       color: var(--white);
-      font-family: 'Inter', sans-serif;
+      font-family: 'Cairo', 'Inter', sans-serif;
       font-size: 16px;
       line-height: 1.7;
       overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Scroll progress bar */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 400;
+      transform-origin: right center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, var(--cyan), var(--purple2), var(--purple));
+      box-shadow: 0 0 12px rgba(108, 71, 255, 0.7);
+      pointer-events: none;
+    }
+
+    /* Ambient particle canvas & aurora */
+    #particles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
     }
 
     .grid-bg {
@@ -60,99 +85,129 @@
       z-index: 0;
       pointer-events: none;
       background-image:
-        linear-gradient(rgba(108, 71, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(108, 71, 255, 0.04) 1px, transparent 1px);
-      background-size: 60px 60px;
+        linear-gradient(rgba(124, 92, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 92, 255, 0.045) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, black 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, black 35%, transparent 100%);
     }
 
-    .grid-bg::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 100% 70% at 50% -5%, rgba(108, 71, 255, 0.17) 0%, transparent 65%),
-        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(80, 160, 255, 0.05) 0%, transparent 60%);
-    }
-
-    .orb {
+    .aurora {
       position: fixed;
       border-radius: 50%;
-      filter: blur(100px);
+      filter: blur(110px);
       pointer-events: none;
       z-index: 0;
+      will-change: transform;
     }
 
-    .orb-1 {
-      width: 700px;
+    .aurora-1 {
+      width: 680px;
       height: 500px;
-      background: var(--purple3);
-      top: -200px;
-      right: -200px;
+      background: radial-gradient(circle, #6C47FF, transparent 70%);
+      top: -180px;
+      right: -120px;
+      opacity: 0.24;
+      animation: drift1 16s ease-in-out infinite alternate;
+    }
+
+    .aurora-2 {
+      width: 560px;
+      height: 460px;
+      background: radial-gradient(circle, #0EA5E9, transparent 70%);
+      top: 32%;
+      left: -180px;
+      opacity: 0.13;
+      animation: drift2 20s ease-in-out infinite alternate;
+    }
+
+    .aurora-3 {
+      width: 520px;
+      height: 420px;
+      background: radial-gradient(circle, #9B7BFF, transparent 70%);
+      bottom: -120px;
+      right: 18%;
       opacity: 0.12;
+      animation: drift1 22s ease-in-out infinite alternate-reverse;
     }
 
-    .orb-2 {
-      width: 500px;
-      height: 500px;
-      background: #0044CC;
-      bottom: 100px;
-      left: -200px;
-      opacity: 0.07;
+    @keyframes drift1 {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-45px, 35px) scale(1.1); }
+    }
+
+    @keyframes drift2 {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(55px, -40px) scale(1.08); }
     }
 
     .container {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
-      padding: 0 28px;
+      padding: 0 24px;
       position: relative;
-      z-index: 1;
+      z-index: 2;
     }
 
-    /* NAV */
+    /* FLOATING GLASS NAVBAR */
     nav {
       position: fixed;
-      top: 0;
+      top: 14px;
       left: 0;
       right: 0;
-      z-index: 200;
-      border-bottom: 1px solid rgba(28, 28, 50, 0.7);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      background: rgba(8, 8, 15, 0.85);
-      transition: background 0.3s;
+      z-index: 300;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
     }
 
-    .nav-inner {
+    .nav-pill {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 1040px;
+      height: 60px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 64px;
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 0 28px;
+      padding: 0 12px 0 20px;
+      border-radius: 999px;
+      background: rgba(13, 13, 26, 0.72);
+      border: 1px solid rgba(155, 123, 255, 0.18);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+      transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .nav-pill.scrolled {
+      background: rgba(9, 9, 18, 0.9);
+      border-color: rgba(155, 123, 255, 0.32);
+      box-shadow: 0 14px 48px rgba(0, 0, 0, 0.6), 0 0 24px rgba(108, 71, 255, 0.14);
     }
 
     .logo {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       text-decoration: none;
+      direction: ltr;
     }
 
     .logo-icon {
       width: 36px;
       height: 36px;
-      background: linear-gradient(135deg, var(--purple), var(--purple2));
-      border-radius: 10px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--purple), var(--cyan));
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: 'Oxanium', sans-serif;
       font-weight: 800;
-      font-size: 11px;
-      color: white;
+      font-size: 13px;
+      color: #fff;
+      box-shadow: 0 0 20px rgba(108, 71, 255, 0.5);
       flex-shrink: 0;
-      box-shadow: 0 0 20px rgba(108, 71, 255, 0.4);
     }
 
     .logo-name {
@@ -160,112 +215,103 @@
       font-weight: 700;
       font-size: 15px;
       color: var(--off);
+      letter-spacing: 0.01em;
     }
 
     .logo-name span {
       color: var(--purple2);
     }
 
-    .nav-right {
+    .nav-links {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 6px;
     }
 
     .nav-link {
       color: var(--muted);
       text-decoration: none;
       font-size: 13px;
-      font-weight: 600;
-      padding: 6px 14px;
-      border-radius: 8px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
       transition: color 0.2s, background 0.2s;
     }
 
     .nav-link:hover {
-      color: var(--white);
-      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      background: rgba(124, 92, 255, 0.14);
     }
 
     .nav-cta {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      background: var(--purple);
-      color: white;
+      gap: 7px;
+      background: linear-gradient(135deg, var(--purple), #8A68FF);
+      color: #fff;
       text-decoration: none;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 13px;
-      padding: 9px 20px;
-      border-radius: 9px;
-      box-shadow: 0 4px 20px rgba(108, 71, 255, 0.3);
-      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      padding: 9px 18px;
+      border-radius: 999px;
+      box-shadow: 0 6px 22px rgba(108, 71, 255, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
     }
 
     .nav-cta:hover {
-      background: var(--purple2);
       transform: translateY(-1px);
-      box-shadow: 0 6px 28px rgba(108, 71, 255, 0.45);
+      filter: brightness(1.1);
+      box-shadow: 0 10px 30px rgba(108, 71, 255, 0.55);
     }
 
     /* HERO */
     .hero {
-      padding: 170px 0 110px;
+      padding: 148px 0 80px;
       text-align: center;
       position: relative;
-      z-index: 1;
+      z-index: 2;
     }
 
     .hero-eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      background: rgba(108, 71, 255, 0.1);
-      border: 1px solid rgba(108, 71, 255, 0.25);
-      color: var(--purple2);
-      font-size: 11px;
+      background: rgba(108, 71, 255, 0.12);
+      border: 1px solid rgba(155, 123, 255, 0.3);
+      color: #D8CCFF;
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      padding: 8px 20px;
+      padding: 7px 18px;
       border-radius: 999px;
-      margin-bottom: 36px;
+      margin-bottom: 28px;
+      backdrop-filter: blur(10px);
     }
 
     .live-dot {
-      width: 6px;
-      height: 6px;
+      width: 8px;
+      height: 8px;
       background: var(--green);
       border-radius: 50%;
-      animation: breathe 2.5s ease-in-out infinite;
-      box-shadow: 0 0 6px var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulseDot 2.2s ease-in-out infinite;
     }
 
-    @keyframes breathe {
-
-      0%,
-      100% {
-        opacity: 1;
-        box-shadow: 0 0 6px var(--green);
-      }
-
-      50% {
-        opacity: 0.4;
-        box-shadow: 0 0 2px var(--green);
-      }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
     }
 
     .hero-title {
-      font-size: clamp(40px, 6.5vw, 76px);
+      font-size: clamp(38px, 6.2vw, 72px);
       font-weight: 900;
-      line-height: 1.06;
-      margin-bottom: 28px;
-      letter-spacing: -0.03em;
+      line-height: 1.16;
+      margin-bottom: 22px;
+      letter-spacing: -0.02em;
     }
 
     .hero-title .line1 {
       display: block;
-      background: linear-gradient(160deg, #ffffff 30%, #c0c0ee 100%);
+      background: linear-gradient(160deg, #FFFFFF 30%, #C7C7F5 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
@@ -273,19 +319,24 @@
 
     .hero-title .line2 {
       display: block;
-      background: linear-gradient(135deg, var(--purple) 0%, var(--purple2) 50%, #B090FF 100%);
+      background: linear-gradient(90deg, #7C5CFF, #38BDF8, #B79BFF, #7C5CFF);
+      background-size: 260% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
+      animation: shimmer 7s linear infinite;
+    }
+
+    @keyframes shimmer {
+      to { background-position: 260% center; }
     }
 
     .hero-sub {
       font-size: clamp(16px, 2vw, 19px);
       color: var(--muted);
-      max-width: 580px;
-      margin: 0 auto 52px;
-      font-weight: 400;
-      line-height: 1.7;
+      max-width: 640px;
+      margin: 0 auto 38px;
+      line-height: 1.8;
     }
 
     .hero-actions {
@@ -297,24 +348,38 @@
     }
 
     .btn-dl {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      background: var(--purple);
-      color: white;
+      background: linear-gradient(135deg, var(--purple) 0%, #8A68FF 55%, #5B8BFF 100%);
+      color: #fff;
       text-decoration: none;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 16px;
-      padding: 16px 34px;
-      border-radius: 12px;
-      box-shadow: 0 6px 30px rgba(108, 71, 255, 0.4);
-      transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+      padding: 15px 32px;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 10px 36px rgba(108, 71, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s;
+    }
+
+    .btn-dl::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
+      transform: translateX(-120%);
+      transition: transform 0.7s ease;
     }
 
     .btn-dl:hover {
-      background: var(--purple2);
-      transform: translateY(-3px);
-      box-shadow: 0 12px 40px rgba(108, 71, 255, 0.55);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 16px 46px rgba(108, 71, 255, 0.6), 0 0 24px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-dl:hover::before {
+      transform: translateX(120%);
     }
 
     .btn-gh {
@@ -322,20 +387,20 @@
       align-items: center;
       gap: 9px;
       background: rgba(255, 255, 255, 0.05);
-      color: var(--muted);
+      color: var(--off);
       text-decoration: none;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 15px;
-      padding: 16px 26px;
-      border-radius: 12px;
-      border: 1px solid var(--border2);
-      transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
+      padding: 15px 26px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s, background 0.2s, transform 0.2s;
     }
 
     .btn-gh:hover {
-      color: white;
-      border-color: var(--muted2);
-      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--purple2);
+      background: rgba(124, 92, 255, 0.12);
       transform: translateY(-2px);
     }
 
@@ -344,61 +409,131 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 10px;
       color: var(--muted2);
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 12.5px;
+      font-family: 'Inter', 'Cairo', sans-serif;
     }
 
     .dl-meta .sep {
-      color: var(--border2);
+      color: var(--border-strong);
     }
 
     .trust-row {
-      margin-top: 24px;
+      margin-top: 20px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 22px;
+      gap: 18px;
       flex-wrap: wrap;
     }
 
     .trust-item {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 7px;
-      color: var(--muted2);
+      gap: 6px;
+      color: var(--muted);
       font-size: 13px;
       font-weight: 600;
     }
 
     .trust-item .check {
       color: var(--green);
+      font-weight: 900;
     }
 
-    .trust-sep {
-      color: var(--border2);
+    /* 3D HERO PREVIEW */
+    .hero-preview-wrap {
+      margin: 56px auto 0;
+      max-width: 960px;
+      perspective: 1400px;
     }
 
-    /* STATS */
-    .hero-stats {
-      display: flex;
-      justify-content: center;
-      gap: 0;
-      margin-top: 72px;
-      background: rgba(13, 13, 26, 0.7);
-      border: 1px solid var(--border);
-      border-radius: 18px;
+    .tilt-stage {
+      position: relative;
+      border-radius: 20px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(155, 123, 255, 0.55), rgba(56, 189, 248, 0.25), rgba(108, 71, 255, 0.15));
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.72), 0 0 80px rgba(108, 71, 255, 0.18);
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out;
       overflow: hidden;
-      backdrop-filter: blur(12px);
+    }
+
+    .tilt-inner {
+      border-radius: 19px;
+      overflow: hidden;
+      background: var(--bg3);
+      position: relative;
+    }
+
+    .tilt-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(500px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.14), transparent 60%);
+      transition: opacity 0.25s;
+      z-index: 3;
+    }
+
+    .tilt-stage:hover .tilt-glare {
+      opacity: 1;
+    }
+
+    .window-bar {
+      height: 40px;
+      background: linear-gradient(90deg, #171730, #111124);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 8px;
+      direction: ltr;
+    }
+
+    .win-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .win-dot.r { background: #FF5F57; }
+    .win-dot.y { background: #FEBC2E; }
+    .win-dot.g { background: #2AC840; }
+
+    .win-title {
+      flex: 1;
+      text-align: center;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .tilt-inner img {
+      width: 100%;
+      display: block;
+    }
+
+    /* STATS STRIP */
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin-top: 46px;
+      background: rgba(13, 13, 26, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      backdrop-filter: blur(14px);
     }
 
     .stat-item {
-      flex: 1;
-      padding: 28px 24px;
+      padding: 24px 18px;
       text-align: center;
       border-inline-end: 1px solid var(--border);
-      min-width: 130px;
     }
 
     .stat-item:last-child {
@@ -409,159 +544,147 @@
       font-family: 'Oxanium', sans-serif;
       font-size: 30px;
       font-weight: 800;
-      color: white;
+      line-height: 1.1;
       display: block;
-      line-height: 1;
     }
 
     .stat-num em {
       font-style: normal;
-      background: linear-gradient(135deg, var(--purple) 0%, var(--purple2) 100%);
+      background: linear-gradient(135deg, #fff, var(--purple2), var(--cyan));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
 
     .stat-label {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--muted);
-      font-weight: 600;
-      margin-top: 7px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      font-weight: 700;
+      margin-top: 6px;
     }
 
-    /* SCREENSHOTS */
-    .screenshots {
-      padding: 100px 0;
+    /* SECTIONS COMMON */
+    section {
+      padding: 96px 0;
       position: relative;
-      z-index: 1;
+      z-index: 2;
     }
 
     .section-eyebrow {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 10px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--purple2);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      padding: 5px 14px;
+      border-radius: 999px;
       margin-bottom: 16px;
     }
 
-    .section-eyebrow::before,
-    .section-eyebrow::after {
-      content: '';
-      flex: 1;
-      max-width: 60px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(108, 71, 255, 0.4));
-    }
-
-    .section-eyebrow::before {
-      background: linear-gradient(270deg, transparent, rgba(108, 71, 255, 0.4));
+    .section-head {
+      text-align: center;
+      margin-bottom: 50px;
     }
 
     .section-title {
-      font-size: clamp(26px, 4vw, 44px);
-      font-weight: 800;
-      text-align: center;
-      margin-bottom: 48px;
-      color: white;
-      letter-spacing: -0.025em;
+      font-size: clamp(28px, 4.2vw, 46px);
+      font-weight: 900;
+      line-height: 1.2;
+      color: #fff;
+      margin-bottom: 12px;
     }
 
-    .tabs-row {
+    .section-desc {
+      color: var(--muted);
+      max-width: 560px;
+      margin: 0 auto;
+      font-size: 16px;
+    }
+
+    /* INTERACTIVE SCREENSHOTS */
+    .tabs-wrap {
       display: flex;
       justify-content: center;
       margin-bottom: 24px;
     }
 
     .tabs-pill {
-      display: inline-flex;
-      background: var(--bg3);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(19, 19, 38, 0.9);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
       padding: 5px;
       gap: 4px;
+      backdrop-filter: blur(10px);
+    }
+
+    .tab-indicator {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--purple), #8A68FF);
+      box-shadow: 0 6px 20px rgba(108, 71, 255, 0.45);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
     }
 
     .tab {
-      padding: 10px 26px;
-      border-radius: 10px;
+      position: relative;
+      z-index: 1;
+      padding: 10px 24px;
+      border-radius: 11px;
+      font-family: inherit;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 13.5px;
       cursor: pointer;
       border: none;
       background: transparent;
       color: var(--muted);
-      transition: all 0.25s;
+      transition: color 0.25s;
+      white-space: nowrap;
     }
 
     .tab.active {
-      background: var(--purple);
-      color: white;
-      box-shadow: 0 4px 16px rgba(108, 71, 255, 0.3);
+      color: #fff;
     }
 
     .tab:hover:not(.active) {
       color: var(--off);
-      background: rgba(255, 255, 255, 0.05);
     }
 
-    .ss-wrap {
-      border-radius: 18px;
+    .ss-frame {
+      border-radius: 20px;
       overflow: hidden;
-      border: 1px solid var(--border2);
-      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(108, 71, 255, 0.1);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 35px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(108, 71, 255, 0.14);
+      background: var(--bg3);
     }
 
-    .ss-titlebar {
-      height: 40px;
-      background: var(--bg4);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      padding: 0 16px;
-      gap: 8px;
-    }
-
-    .ss-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-    }
-
-    .ss-dot.r {
-      background: #FF5F57;
-    }
-
-    .ss-dot.y {
-      background: #FEBC2E;
-    }
-
-    .ss-dot.g {
-      background: #2AC840;
-    }
-
-    .ss-titlebar-label {
-      flex: 1;
-      text-align: center;
-      font-size: 11px;
-      color: var(--muted2);
-      font-family: 'Oxanium', sans-serif;
-      font-weight: 600;
-      letter-spacing: 0.06em;
+    .ss-viewport {
+      position: relative;
+      overflow: hidden;
     }
 
     .screenshot-panel {
       display: none;
+      animation: panelIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .screenshot-panel.active {
       display: block;
+    }
+
+    @keyframes panelIn {
+      from { opacity: 0; transform: scale(0.985) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     .screenshot-panel img {
@@ -572,364 +695,411 @@
     .ss-caption {
       text-align: center;
       margin-top: 18px;
-      font-size: 13px;
-      color: var(--muted2);
-      font-weight: 500;
+      font-size: 14px;
+      color: var(--muted);
     }
 
     .ss-caption strong {
       color: var(--purple2);
-      font-weight: 600;
     }
 
-    /* FEATURES */
-    .features {
-      padding: 100px 0;
-      position: relative;
-      z-index: 1;
-    }
-
-    .features-grid {
+    /* BENTO FEATURES WITH SPOTLIGHT */
+    .bento-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 16px;
-      margin-top: 52px;
     }
 
-    @media(max-width: 900px) {
-      .features-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    @media(max-width: 580px) {
-      .features-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .feature-card {
-      background: rgba(13, 13, 26, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 30px 26px;
-      transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+    .bento-card {
       position: relative;
+      background: rgba(15, 15, 30, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 26px;
       overflow: hidden;
+      transition: border-color 0.25s, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      backdrop-filter: blur(12px);
     }
 
-    .feature-card::before {
+    .bento-card::before {
       content: '';
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent 10%, var(--purple) 50%, transparent 90%);
+      inset: 0;
       opacity: 0;
+      pointer-events: none;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(124, 92, 255, 0.18), transparent 65%);
       transition: opacity 0.3s;
     }
 
-    .feature-card:hover {
-      border-color: rgba(108, 71, 255, 0.4);
+    .bento-card:hover {
+      border-color: rgba(155, 123, 255, 0.45);
       transform: translateY(-4px);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
     }
 
-    .feature-card:hover::before {
+    .bento-card:hover::before {
       opacity: 1;
     }
 
-    .feature-card.wide {
+    .bento-card.wide {
       grid-column: span 2;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
+      justify-content: space-between;
       gap: 24px;
     }
 
-    @media(max-width: 900px) {
-      .feature-card.wide {
-        grid-column: span 1;
-        flex-direction: column;
-      }
-    }
-
-    .feature-icon {
+    .bento-icon {
       width: 50px;
       height: 50px;
       border-radius: 14px;
-      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 18px;
       font-size: 22px;
+      margin-bottom: 16px;
+      flex-shrink: 0;
     }
 
-    .feature-card.wide .feature-icon {
-      width: 56px;
-      height: 56px;
-      font-size: 26px;
-      margin-bottom: 0;
+    .bi-purple { background: rgba(108, 71, 255, 0.16); border: 1px solid rgba(108, 71, 255, 0.3); }
+    .bi-cyan { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.28); }
+    .bi-red { background: rgba(251, 113, 133, 0.12); border: 1px solid rgba(251, 113, 133, 0.28); }
+    .bi-green { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.28); }
+    .bi-amber { background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.28); }
+
+    .bento-card h3 {
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 8px;
     }
 
-    .fi-purple {
-      background: rgba(108, 71, 255, 0.15);
-      border: 1px solid rgba(108, 71, 255, 0.2);
-    }
-
-    .fi-green {
-      background: rgba(61, 255, 160, 0.08);
-      border: 1px solid rgba(61, 255, 160, 0.15);
-    }
-
-    .fi-red {
-      background: rgba(255, 85, 85, 0.1);
-      border: 1px solid rgba(255, 85, 85, 0.15);
-    }
-
-    .fi-blue {
-      background: rgba(80, 160, 255, 0.1);
-      border: 1px solid rgba(80, 160, 255, 0.15);
-    }
-
-    .feature-card h3 {
-      font-size: 16px;
-      font-weight: 700;
-      margin-bottom: 10px;
-      color: white;
-    }
-
-    .feature-card p {
+    .bento-card p {
       font-size: 14px;
       color: var(--muted);
-      line-height: 1.7;
+      line-height: 1.75;
     }
 
-    /* HOW */
-    .how {
-      padding: 90px 0 100px;
-      position: relative;
-      z-index: 1;
+    /* Interactive Firewall Demo Pill */
+    .fw-demo {
+      flex-shrink: 0;
+      background: rgba(9, 9, 18, 0.85);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 16px;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      direction: ltr;
     }
 
+    .fw-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--off);
+    }
+
+    .fw-toggle {
+      cursor: pointer;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      transition: all 0.2s;
+    }
+
+    .fw-toggle.blocked {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.16);
+      color: var(--red);
+    }
+
+    /* Mini account switcher chips */
+    .acc-demo {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 215px;
+    }
+
+    .acc-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(9, 9, 18, 0.82);
+      border: 1px solid var(--border);
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--off);
+      direction: ltr;
+    }
+
+    .acc-chip.active {
+      border-color: rgba(124, 92, 255, 0.55);
+      box-shadow: 0 0 18px rgba(108, 71, 255, 0.22);
+    }
+
+    .chip-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .chip-tag.personal { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .chip-tag.access { background: rgba(124, 92, 255, 0.2); color: var(--purple2); }
+
+    /* HOW IT WORKS */
     .steps-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
-      margin-top: 56px;
+      gap: 24px;
       position: relative;
     }
 
     .steps-grid::before {
       content: '';
       position: absolute;
-      top: 40px;
-      left: 20%;
-      right: 20%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(108, 71, 255, 0.5) 30%, rgba(108, 71, 255, 0.5) 70%, transparent);
-    }
-
-    @media(max-width: 680px) {
-      .steps-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .steps-grid::before {
-        display: none;
-      }
+      top: 42px;
+      left: 16%;
+      right: 16%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--purple2), var(--purple), transparent);
+      opacity: 0.45;
     }
 
     .step-card {
       text-align: center;
-      padding: 0 16px;
-    }
-
-    .step-num-wrap {
-      width: 80px;
-      height: 80px;
-      margin: 0 auto 24px;
+      padding: 0 14px;
       position: relative;
     }
 
-    .step-num-bg {
-      position: absolute;
-      inset: 0;
+    .step-ring {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 22px;
       border-radius: 50%;
-      background: var(--bg3);
-      border: 1px solid var(--border2);
-    }
-
-    .step-num-ring {
-      position: absolute;
-      inset: -3px;
-      border-radius: 50%;
-      border: 1px solid transparent;
-      background: linear-gradient(var(--bg), var(--bg)) padding-box,
-        linear-gradient(135deg, var(--purple), transparent, var(--purple2)) border-box;
-    }
-
-    .step-num {
-      position: absolute;
-      inset: 0;
+      background: radial-gradient(circle at 30% 30%, #24204A, #101022);
+      border: 1px solid rgba(155, 123, 255, 0.45);
+      box-shadow: 0 0 30px rgba(108, 71, 255, 0.22);
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: 'Oxanium', sans-serif;
-      font-size: 26px;
+      font-size: 28px;
       font-weight: 800;
       color: var(--purple2);
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .step-card:hover .step-ring {
+      transform: scale(1.08) translateY(-3px);
+      box-shadow: 0 0 42px rgba(108, 71, 255, 0.48);
     }
 
     .step-card h4 {
-      font-size: 16px;
-      font-weight: 700;
-      margin-bottom: 10px;
-      color: white;
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 8px;
     }
 
     .step-card p {
-      font-size: 14px;
       color: var(--muted);
-      line-height: 1.65;
+      font-size: 14.5px;
+    }
+
+    /* CHANGELOG */
+    .changelog-card {
+      background: rgba(13, 13, 26, 0.78);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 800px;
+      margin: 0 auto;
+      backdrop-filter: blur(12px);
+    }
+
+    .changelog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .changelog-tag {
+      font-family: 'Oxanium', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(108, 71, 255, 0.24);
+      border: 1px solid rgba(155, 123, 255, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+      direction: ltr;
+    }
+
+    .changelog-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      color: var(--off);
+      font-size: 14.5px;
+    }
+
+    .changelog-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .changelog-list li::before {
+      content: '✦';
+      color: var(--cyan);
+      font-size: 12px;
+      margin-top: 3px;
+      flex-shrink: 0;
     }
 
     /* DOWNLOAD CTA */
-    .download {
-      padding: 80px 0 100px;
-      position: relative;
-      z-index: 1;
-    }
-
     .dl-card {
-      background: linear-gradient(135deg, rgba(108, 71, 255, 0.14) 0%, rgba(13, 13, 26, 0.6) 50%, rgba(80, 160, 255, 0.06) 100%);
-      border: 1px solid rgba(108, 71, 255, 0.3);
-      border-radius: 24px;
-      padding: 72px 56px;
+      position: relative;
+      border-radius: 28px;
+      padding: 72px 48px;
       text-align: center;
+      background:
+        radial-gradient(ellipse 80% 70% at 50% 0%, rgba(108, 71, 255, 0.26), transparent 70%),
+        linear-gradient(135deg, rgba(19, 19, 38, 0.92), rgba(11, 11, 22, 0.95));
+      border: 1px solid rgba(155, 123, 255, 0.35);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
     }
 
     .dl-card h2 {
-      font-size: clamp(28px, 4.5vw, 48px);
+      font-size: clamp(30px, 4.8vw, 50px);
       font-weight: 900;
       margin-bottom: 14px;
-      letter-spacing: -0.025em;
     }
 
-    .dl-card>p {
-      font-size: 17px;
+    .dl-card > p {
       color: var(--muted);
-      margin-bottom: 40px;
-      max-width: 480px;
-      margin-left: auto;
-      margin-right: auto;
+      font-size: 17px;
+      max-width: 520px;
+      margin: 0 auto 34px;
     }
 
     .dl-btns {
       display: flex;
-      align-items: center;
       justify-content: center;
-      gap: 14px;
       flex-wrap: wrap;
+      gap: 14px;
     }
 
-    /* SHA row */
     .sha-row {
-      margin-top: 20px;
-      display: flex;
+      margin-top: 22px;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
       gap: 8px;
-      color: var(--muted2);
-      font-size: 11px;
+      background: rgba(7, 7, 14, 0.7);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 11.5px;
       font-family: 'Courier New', monospace;
+      color: var(--muted);
       word-break: break-all;
+      max-width: 100%;
     }
 
     .sha-row[hidden] {
       display: none;
     }
 
-    .sha-row .sha-label {
-      color: var(--muted2);
+    .sha-label {
       font-family: 'Inter', sans-serif;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .sha-row .sha-val {
-      color: var(--muted2);
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.05em;
     }
 
     .sha-copy {
-      background: none;
-      border: none;
-      color: var(--muted2);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--off);
       cursor: pointer;
-      padding: 2px 6px;
-      border-radius: 4px;
+      padding: 3px 9px;
+      border-radius: 6px;
       font-size: 11px;
-      transition: color 0.2s, background 0.2s;
+      transition: background 0.2s, border-color 0.2s;
     }
 
     .sha-copy:hover {
-      color: var(--white);
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(124, 92, 255, 0.24);
+      border-color: var(--purple2);
     }
 
-    /* REQ TILES */
     .req-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 12px;
-      margin-top: 40px;
-    }
-
-    @media(max-width: 800px) {
-      .req-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
+      margin-top: 28px;
     }
 
     .req-tile {
-      background: rgba(8, 8, 15, 0.7);
+      background: rgba(13, 13, 26, 0.72);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 20px 18px;
       display: flex;
       align-items: flex-start;
-      gap: 14px;
+      gap: 12px;
+      backdrop-filter: blur(8px);
     }
 
     .req-tile-icon {
       font-size: 22px;
       flex-shrink: 0;
-      margin-top: 1px;
     }
 
     .req-tile h4 {
-      font-size: 13px;
-      font-weight: 700;
-      color: white;
-      margin-bottom: 4px;
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-bottom: 3px;
     }
 
     .req-tile p {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--muted);
-      line-height: 1.5;
     }
 
     /* FOOTER */
     footer {
       border-top: 1px solid var(--border);
-      padding: 44px 0 32px;
+      padding: 50px 0 34px;
       position: relative;
-      z-index: 1;
+      z-index: 2;
+      background: rgba(7, 7, 14, 0.65);
     }
 
     .footer-top {
@@ -938,58 +1108,48 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 32px;
-      margin-bottom: 40px;
+      margin-bottom: 36px;
     }
 
     .footer-brand {
-      max-width: 280px;
-    }
-
-    .footer-brand .logo {
-      margin-bottom: 14px;
-      display: inline-flex;
+      max-width: 300px;
     }
 
     .footer-brand p {
-      font-size: 13px;
-      color: var(--muted2);
-      line-height: 1.6;
+      margin-top: 12px;
+      font-size: 13.5px;
+      color: var(--muted);
     }
 
     .footer-col h5 {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--muted2);
-      margin-bottom: 14px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--purple2);
+      margin-bottom: 12px;
     }
 
     .footer-col a {
       display: block;
-      font-size: 13px;
+      font-size: 13.5px;
       color: var(--muted);
       text-decoration: none;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       transition: color 0.2s;
     }
 
     .footer-col a:hover {
-      color: white;
+      color: #fff;
     }
 
     .footer-bottom {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-top: 1px solid var(--border);
-      padding-top: 24px;
       flex-wrap: wrap;
       gap: 12px;
-    }
-
-    .footer-bottom p {
-      font-size: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 22px;
+      font-size: 12.5px;
       color: var(--muted2);
     }
 
@@ -999,150 +1159,133 @@
     }
 
     .footer-bottom a:hover {
-      color: white;
+      color: #fff;
     }
 
-    /* ANIMATIONS */
-    .fade-in {
+    /* REVEAL ANIMATIONS */
+    .reveal {
       opacity: 0;
       transform: translateY(26px);
-      transition: opacity 0.6s ease, transform 0.6s ease;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .fade-in.visible {
+    .reveal.visible {
       opacity: 1;
       transform: translateY(0);
     }
 
-    .d1 {
-      transition-delay: 0.08s;
+    .d1 { transition-delay: 0.07s; }
+    .d2 { transition-delay: 0.14s; }
+    .d3 { transition-delay: 0.21s; }
+    .d4 { transition-delay: 0.28s; }
+
+    /* RESPONSIVE */
+    @media (max-width: 960px) {
+      .bento-grid { grid-template-columns: repeat(2, 1fr); }
+      .bento-card.wide { grid-column: span 2; }
+      .req-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-stats { grid-template-columns: repeat(2, 1fr); }
+      .stat-item:nth-child(2) { border-inline-end: none; }
+      .stat-item:nth-child(1), .stat-item:nth-child(2) { border-bottom: 1px solid var(--border); }
     }
 
-    .d2 {
-      transition-delay: 0.16s;
+    @media (max-width: 680px) {
+      .nav-links .nav-link { display: none; }
+      .bento-grid { grid-template-columns: 1fr; }
+      .bento-card.wide { grid-column: span 1; flex-direction: column; align-items: stretch; }
+      .steps-grid { grid-template-columns: 1fr; }
+      .steps-grid::before { display: none; }
+      .req-grid { grid-template-columns: 1fr; }
+      .dl-card { padding: 48px 22px; }
+      .hero { padding: 120px 0 60px; }
+      .tab { padding: 9px 14px; font-size: 12.5px; }
+      .fw-demo, .acc-demo { min-width: 0; width: 100%; }
     }
 
-    .d3 {
-      transition-delay: 0.24s;
-    }
-
-    .d4 {
-      transition-delay: 0.32s;
-    }
-
-    .d5 {
-      transition-delay: 0.40s;
-    }
-
-    ::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: var(--bg);
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: var(--border2);
-      border-radius: 3px;
-    }
-
-    @media(max-width: 700px) {
-      .hero {
-        padding: 140px 0 80px;
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
       }
-
-      .dl-card {
-        padding: 48px 24px;
-      }
-
-      .nav-link {
-        display: none;
-      }
-
-      .hero-stats {
-        display: none;
-      }
+      .reveal { opacity: 1 !important; transform: none !important; }
+      #particles { display: none; }
     }
   </style>
   <noscript>
     <style>
-      .fade-in {
-        opacity: 1 !important;
-        transform: none !important;
-      }
+      .reveal { opacity: 1 !important; transform: none !important; }
     </style>
   </noscript>
 </head>
 
 <body>
-
+  <div class="scroll-progress" id="scroll-progress"></div>
+  <canvas id="particles"></canvas>
   <div class="grid-bg"></div>
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
+  <div class="aurora aurora-1"></div>
+  <div class="aurora aurora-2"></div>
+  <div class="aurora aurora-3"></div>
 
-  <!-- NAV -->
+  <!-- FLOATING NAV -->
   <nav>
-    <div class="nav-inner">
+    <div class="nav-pill" id="nav-pill">
       <a href="#" class="logo">
         <div class="logo-icon">AG</div>
         <span class="logo-name">AccessGames <span>Manager</span></span>
       </a>
-      <div class="nav-right">
+      <div class="nav-links">
+        <a href="#preview" class="nav-link">البرنامج</a>
         <a href="#features" class="nav-link">المميزات</a>
         <a href="#how" class="nav-link">كفاش تبدا</a>
-        <a id="dl-nav" href="https://github.com/KrachDev/AccessGamesManager/releases/latest"
-          class="nav-cta">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-            stroke-linecap="round" stroke-linejoin="round">
+        <a href="#changelog" class="nav-link">الجديد</a>
+        <a id="dl-nav" href="https://github.com/KrachDev/AccessGamesManager/releases/latest" class="nav-cta">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          تيليشارجي فابور
+          تيليشارجي
         </a>
       </div>
     </div>
   </nav>
 
   <!-- HERO -->
-  <section class="hero">
+  <header class="hero">
     <div class="container">
-      <div class="hero-eyebrow fade-in">
+      <div class="hero-eyebrow reveal">
         <span class="live-dot"></span>
-        <span id="hero-version" dir="ltr">v2.5.6</span> — فابور ومفتوح المصدر
+        <span id="hero-version" dir="ltr">v2.6.0</span>
+        <span>— فابور، خفيف ومفتوح المصدر</span>
       </div>
 
-      <h1 class="hero-title fade-in d1">
-        <span class="line1">جيري الحسابات ديال ستيم ديالك</span>
-        <span class="line2">بحال شي محترف</span>
+      <h1 class="hero-title reveal d1">
+        <span class="line1">جيري الحسابات ديال ستيم</span>
+        <span class="line2">واللانشرات بحال شي محترف</span>
       </h1>
 
-      <p class="hero-sub fade-in d2">
-        بدل بين الحسابات ديال ستيم ديالك بضغطة وحدة، تصفح ݣاع الألعاب لي عندك، وتحكم فالكونيكسيون ديال ستيم — كولشي من برنامج واحد خفيف و ساهل للويندوز.
+      <p class="hero-sub reveal d2">
+        بدل بين حسابات ستيم بضغطة وحدة، شوف ݣاع الألعاب ديالك بالصور ديالها، واكتاشف Steam و Ubisoft و Epic و EA أوتوماتيك من الـ Registry — بلا إنستالاسيون وبلا صداع.
       </p>
 
-      <div class="hero-actions fade-in d3">
-        <a id="dl-hero" href="https://github.com/KrachDev/AccessGamesManager/releases/latest"
-          class="btn-dl">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-            stroke-linecap="round" stroke-linejoin="round">
+      <div class="hero-actions reveal d3">
+        <a id="dl-hero" href="https://github.com/KrachDev/AccessGamesManager/releases/latest" class="btn-dl">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
           تيليشارجي للويندوز — فابور
         </a>
-        <a href="https://github.com/KrachDev/AccessGamesManager" class="btn-gh" target="_blank" rel="noopener">
+        <a href="https://github.com/KrachDev/AccessGamesManager" class="btn-gh" target="_blank" rel="noopener noreferrer">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-            <path
-              d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
           </svg>
-          شوف فـ GitHub
+          الكود سورس فـ GitHub
         </a>
       </div>
 
-      <div class="dl-meta fade-in d4">
+      <div class="dl-meta reveal d3">
         <span id="dl-meta-name" dir="ltr">AccessGames.Manager.exe</span>
         <span class="sep">·</span>
         <span id="dl-size" dir="ltr">Windows x64</span>
@@ -1150,28 +1293,42 @@
         <span dir="ltr">Windows 10 / 11</span>
       </div>
 
-      <div class="trust-row fade-in d4">
+      <div class="trust-row reveal d4">
         <span class="trust-item"><span class="check">✓</span> بلا إنستالاسيون</span>
-        <span class="trust-sep">·</span>
-        <span class="trust-item"><span class="check">✓</span> مامحتاجش حساب</span>
-        <span class="trust-sep">·</span>
+        <span class="trust-item"><span class="check">✓</span> كشف تلقائي من Registry</span>
         <span class="trust-item"><span class="check">✓</span> بلا إشهارات</span>
-        <span class="trust-sep">·</span>
-        <span class="trust-item"><span class="check">✓</span> بلا تتبع (No telemetry)</span>
+        <span class="trust-item"><span class="check">✓</span> بلا تتبع</span>
       </div>
 
-      <div class="hero-stats fade-in d5">
+      <!-- 3D TILT HERO SHOWCASE -->
+      <div class="hero-preview-wrap reveal d4">
+        <div class="tilt-stage" id="tilt-stage">
+          <div class="tilt-inner">
+            <div class="tilt-glare" id="tilt-glare"></div>
+            <div class="window-bar">
+              <div class="win-dot r"></div>
+              <div class="win-dot y"></div>
+              <div class="win-dot g"></div>
+              <div class="win-title">AccessGames Manager — <span id="hero-win-ver">v2.6.0</span></div>
+            </div>
+            <img src="AppIMages/GamesTab.png" alt="AccessGames Manager Games Library" />
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="hero-stats reveal">
         <div class="stat-item">
           <span class="stat-num"><em>4</em></span>
-          <div class="stat-label">لغات</div>
+          <div class="stat-label">لغات مدعومة</div>
         </div>
         <div class="stat-item">
-          <span class="stat-num" dir="ltr"><em id="stat-size">—</em> <span id="stat-size-unit">MB</span></span>
-          <div class="stat-label">حجم الملف</div>
+          <span class="stat-num"><em>4</em></span>
+          <div class="stat-label">لانشرات مدعومة</div>
         </div>
         <div class="stat-item">
-          <span class="stat-num" dir="ltr"><em>1</em> click</span>
-          <div class="stat-label">تبدال الحساب</div>
+          <span class="stat-num" dir="ltr"><em id="stat-size">—</em> MB</span>
+          <div class="stat-label">حجم البرنامج</div>
         </div>
         <div class="stat-item">
           <span class="stat-num"><em>0</em></span>
@@ -1179,142 +1336,206 @@
         </div>
       </div>
     </div>
-  </section>
+  </header>
 
-  <!-- SCREENSHOTS -->
-  <section class="screenshots">
+  <!-- INTERACTIVE SCREENSHOTS -->
+  <section id="preview">
     <div class="container">
-      <div class="section-eyebrow fade-in">ألقي نظرة</div>
-      <h2 class="section-title fade-in d1">شوف البرنامج كفاش خدام</h2>
+      <div class="section-head reveal">
+        <div class="section-eyebrow">ألقي نظرة</div>
+        <h2 class="section-title">شوف الواجهة الجديدة كفاش خدامة</h2>
+        <p class="section-desc">واجهة خفيفة، عصرية، وسريعة باش تلقى ألعابك وتبدل حساباتك فأقل من ثانية.</p>
+      </div>
 
-      <div class="tabs-row fade-in d2">
-        <div class="tabs-pill">
-          <button class="tab active" onclick="switchTab('games',this)">🎮 الألعاب</button>
-          <button class="tab" onclick="switchTab('accounts',this)">👤 الحسابات</button>
-          <button class="tab" onclick="switchTab('settings',this)">⚙ الإعدادات</button>
+      <div class="tabs-wrap reveal d1">
+        <div class="tabs-pill" id="tabs-pill">
+          <div class="tab-indicator" id="tab-indicator"></div>
+          <button class="tab active" data-tab="games">🎮 الألعاب</button>
+          <button class="tab" data-tab="accounts">👤 الحسابات</button>
+          <button class="tab" data-tab="settings">⚙ الإعدادات</button>
         </div>
       </div>
 
-      <div class="ss-wrap fade-in d3">
-        <div class="ss-titlebar">
-          <div class="ss-dot r"></div>
-          <div class="ss-dot y"></div>
-          <div class="ss-dot g"></div>
-          <div class="ss-titlebar-label" dir="ltr">AccessGames Manager — <span id="ss-version">v2.5.6</span></div>
+      <div class="ss-frame reveal d2">
+        <div class="window-bar">
+          <div class="win-dot r"></div>
+          <div class="win-dot y"></div>
+          <div class="win-dot g"></div>
+          <div class="win-title">AccessGames Manager — <span id="ss-version">v2.6.0</span></div>
         </div>
-        <div class="screenshot-panel active" id="tab-games">
-          <img src="AppIMages/GamesTab.png" alt="Games tab — full Steam library view" />
-        </div>
-        <div class="screenshot-panel" id="tab-accounts">
-          <img src="AppIMages/AccountsTab.png" alt="Accounts tab — manage multiple Steam accounts" />
-        </div>
-        <div class="screenshot-panel" id="tab-settings">
-          <img src="AppIMages/SettingsTab.png" alt="Settings tab — firewall control and launch modes" />
+        <div class="ss-viewport">
+          <div class="screenshot-panel active" id="tab-games">
+            <img src="AppIMages/GamesTab.png" alt="Games tab — full Steam library view" />
+          </div>
+          <div class="screenshot-panel" id="tab-accounts">
+            <img src="AppIMages/AccountsTab.png" alt="Accounts tab — manage multiple Steam accounts" />
+          </div>
+          <div class="screenshot-panel" id="tab-settings">
+            <img src="AppIMages/SettingsTab.png" alt="Settings tab — firewall control and launch modes" />
+          </div>
         </div>
       </div>
 
-      <div class="ss-caption fade-in d4" id="ss-cap">
-        <strong>خانة الألعاب</strong> — ݣاع الألعاب ديالك د ستيم قدامك
+      <div class="ss-caption reveal d3" id="ss-cap">
+        <strong>خانة الألعاب</strong> — ݣاع الألعاب ديالك بالصور عالية الجودة فبلاصة وحدة
       </div>
     </div>
   </section>
 
-  <!-- FEATURES -->
-  <section class="features" id="features">
+  <!-- BENTO FEATURES -->
+  <section id="features">
     <div class="container">
-      <div class="section-eyebrow fade-in">علاش تستعملو</div>
-      <h2 class="section-title fade-in d1">كاع داكشي لي كتحتاج متوفر</h2>
+      <div class="section-head reveal">
+        <div class="section-eyebrow">المميزات</div>
+        <h2 class="section-title">كولشي لي كتحتاج فبرنامج واحد</h2>
+        <p class="section-desc">مصاوب باش يعطيك أسرع تحكم فالحسابات ديالك، الألعاب، والجدار الناري.</p>
+      </div>
 
-      <div class="features-grid">
-
-        <div class="feature-card wide fade-in d1">
-          <div class="feature-icon fi-purple">👤</div>
+      <div class="bento-grid">
+        <!-- Row 1: 2 + 1 -->
+        <div class="bento-card wide reveal">
           <div>
-            <h3>جيري بزاف دالحسابات</h3>
-            <p>سجل ݣاع حسابات ستيم ديالك فبلاصا وحدة وبدل بيناتهم بضغطة وحدة. مابقيتيش غاتحتاج دير تسجيل الخروج والدخول كل مرة — غير ختار الحساب لي بغيتي وخلي البرنامج يتكلف.</p>
+            <div class="bento-icon bi-purple">👤</div>
+            <h3>تبدال الحسابات بضغطة وحدة</h3>
+            <p>فرّق بين حسابك الشخصي (Personal — أونلاين) وحسابات الأكسس (Access — أوفلاين). بدل بيناتهم بلا ماتعاود تكتب المود باس كل مرة.</p>
+          </div>
+          <div class="acc-demo" aria-hidden="true">
+            <div class="acc-chip active">
+              <span>MainAccount</span>
+              <span class="chip-tag personal">⭐ PERSONAL</span>
+            </div>
+            <div class="acc-chip">
+              <span>SharedAccess_01</span>
+              <span class="chip-tag access">🎮 ACCESS</span>
+            </div>
+            <div class="acc-chip">
+              <span>SharedAccess_02</span>
+              <span class="chip-tag access">🎮 ACCESS</span>
+            </div>
           </div>
         </div>
 
-        <div class="feature-card fade-in d2">
-          <div class="feature-icon fi-purple">🎮</div>
-          <h3>مكتبة الألعاب كاملة</h3>
-          <p>تصفح كاع ألعابك من كل الحسابات فبلاصة وحدة. قلب عليهم، فيلتريهم، ودخل للعبة نيشان من البرنامج بلا ماتحل ستيم بيديك.</p>
+        <div class="bento-card reveal d1">
+          <div class="bento-icon bi-cyan">🖼️</div>
+          <h3>صور الألعاب أوتوماتيك</h3>
+          <p>كيقرا صور ستيم الجديدة والقديمة وكيجيب الصور لي ناقصين من Steam CDN مع حفظ محلي ذكي باش ميعمرش الكاش بزاف.</p>
         </div>
 
-        <div class="feature-card fade-in d1">
-          <div class="feature-icon fi-red">🔒</div>
-          <h3>تحكم فالكونيكسيون (Firewall)</h3>
-          <p>اقطع ولا طلق الكونيكسيون لستيم و Ubisoft Connect و اللانشرات بـكليك وحدة — هادشي كينفع بزاف للحسابات المشتركة أولا باش تلعب أوفلاين.</p>
+        <!-- Row 2: 1 + 2 -->
+        <div class="bento-card reveal">
+          <div class="bento-icon bi-amber">⚡</div>
+          <h3>طرق تشغيل ذكية</h3>
+          <p>ختار واش بغيتي تفتح أوتوماتيك حسب دور الحساب، أولا بزز أونلاين، أولا بزز أوفلاين بضغطة وحدة.</p>
         </div>
 
-        <div class="feature-card fade-in d2">
-          <div class="feature-icon fi-blue">⚡</div>
-          <h3>طرق ديال التشغيل الذكي</h3>
-          <p>ختار كفاش بغيتي تشغل ستيم: أطوماتيك، بزز يخدم أونلاين، ولا بزز أوفلاين.</p>
+        <div class="bento-card wide reveal d1">
+          <div>
+            <div class="bento-icon bi-red">🛡️</div>
+            <h3>تحكم فالكونيكسيون لجميع اللانشرات</h3>
+            <p>بلوكي ولا طلق الإنترنت لـ Steam و Ubisoft Connect و Epic Games و EA Desktop بلا ما تطفي الويفي ولا تقطع الكونيكسيون على البيسي كامل. جرب التبديل دابا:</p>
+          </div>
+          <div class="fw-demo">
+            <div class="fw-row">
+              <span>Steam</span>
+              <button class="fw-toggle" type="button" data-demo-toggle>● ALLOWED</button>
+            </div>
+            <div class="fw-row">
+              <span>Ubisoft Connect</span>
+              <button class="fw-toggle blocked" type="button" data-demo-toggle>● BLOCKED</button>
+            </div>
+            <div class="fw-row">
+              <span>Epic Games</span>
+              <button class="fw-toggle" type="button" data-demo-toggle>● ALLOWED</button>
+            </div>
+            <div class="fw-row">
+              <span>EA Desktop</span>
+              <button class="fw-toggle" type="button" data-demo-toggle>● ALLOWED</button>
+            </div>
+          </div>
         </div>
 
-        <div class="feature-card fade-in d3">
-          <div class="feature-icon fi-green">🌐</div>
+        <!-- Row 3: 1 + 1 + 1 -->
+        <div class="bento-card reveal">
+          <div class="bento-icon bi-cyan">🧭</div>
+          <h3>كشف تلقائي من Registry</h3>
+          <p>كيلقى Steam و Ubisoft Connect و Epic Games و EA Desktop بوحدو من Windows Registry — بلا ما تقلب على الدوسيات بيديك.</p>
+        </div>
+
+        <div class="bento-card reveal d1">
+          <div class="bento-icon bi-green">🌐</div>
           <h3>متوفر بـ 4 لغات</h3>
-          <p>يدعم لونغلي، لفرونسي، الدارجة المغربية، و العربية. تقدر تبدل اللغة فوقت ما بغيتي من الإعدادات.</p>
+          <p>يدعم لونغلي، لفرونسي، الدارجة المغربية، والعربية مع دعم كامل لـ RTL وتبديل فوري من الإعدادات.</p>
         </div>
 
-       
-
+        <div class="bento-card reveal d2">
+          <div class="bento-icon bi-purple">💎</div>
+          <h3>مفتوح المصدر و نقي</h3>
+          <p>بلا إشهارات، بلا اشتراكات، وبلا تتبع. ملف واحد محمول (Portable) كتخدمو نيشان فوقت ما بغيتي.</p>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- HOW -->
-  <section class="how" id="how">
+  <!-- HOW IT WORKS -->
+  <section id="how">
     <div class="container">
-      <div class="section-eyebrow fade-in">كفاش تبدا</div>
-      <h2 class="section-title fade-in d1">خدمو فـ 3 خطوات ساهلة</h2>
+      <div class="section-head reveal">
+        <div class="section-eyebrow">كفاش تبدا</div>
+        <h2 class="section-title">خدمو فـ 3 خطوات ساهلة</h2>
+      </div>
 
       <div class="steps-grid">
-        <div class="step-card fade-in d1">
-          <div class="step-num-wrap">
-            <div class="step-num-bg"></div>
-            <div class="step-num-ring"></div>
-            <div class="step-num">1</div>
-          </div>
+        <div class="step-card reveal">
+          <div class="step-ring">1</div>
           <h4>تيليشارجي البرنامج</h4>
-          <p>هبط الدوسي من البوطون لي الفوق. بلا انستالاسيون — غير تيليشارجي وخدم نيشان.</p>
+          <p>هبط الملف الواحد من الفوق. بلا إنستالاسيون وبلا إضافات — غير حلو وخدم نيشان.</p>
         </div>
-        <div class="step-card fade-in d2">
-          <div class="step-num-wrap">
-            <div class="step-num-bg"></div>
-            <div class="step-num-ring"></div>
-            <div class="step-num">2</div>
-          </div>
-          <h4>زيد الحسابات ديالك</h4>
-          <p>كليكي على "زيد حساب" (Add Account) وسجل الدخول لأي حساب بغيتي. البرنامج غايسجلو أطوماتيك.
-          </p>
+        <div class="step-card reveal d1">
+          <div class="step-ring">2</div>
+          <h4>اكتشف الحسابات واللانشرات</h4>
+          <p>البرنامج كيلقى حسابات ستيم ومكان تثبيت اللانشرات أوتوماتيك من Registry.</p>
         </div>
-        <div class="step-card fade-in d3">
-          <div class="step-num-wrap">
-            <div class="step-num-bg"></div>
-            <div class="step-num-ring"></div>
-            <div class="step-num">3</div>
-          </div>
-          <h4>قصّر و العب</h4>
-          <p>كليكي على أي حساب باش تبدل ليه نيشان. ليبري ديالك كاتأبديطا أطوماتيك وأنت واجد دابا.</p>
+        <div class="step-card reveal d2">
+          <div class="step-ring">3</div>
+          <h4>بدل وقصّر</h4>
+          <p>كليكي على أي لعبة ولا حساب باش تبدل ليه فأونلاين ولا أوفلاين بلا صداع.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- DOWNLOAD -->
-  <section class="download" id="download">
+  <!-- LATEST CHANGELOG -->
+  <section id="changelog">
     <div class="container">
-      <div class="dl-card fade-in">
+      <div class="section-head reveal">
+        <div class="section-eyebrow">آخر تحديث</div>
+        <h2 class="section-title">شنو الجديد فهاد الإصدار</h2>
+      </div>
+
+      <div class="changelog-card reveal d1">
+        <div class="changelog-head">
+          <strong id="changelog-title">Update 2.6.0</strong>
+          <span class="changelog-tag" id="changelog-tag">v2.6.0</span>
+        </div>
+        <ul class="changelog-list" id="changelog-list">
+          <li>Upgraded desktop UI with glass cards, smooth hover lift, active nav indicator &amp; fade transitions</li>
+          <li>Fixed Steam game cover loading (modern shared Steam CDNs, Store API fallback &amp; cache validation)</li>
+          <li>Added Windows Registry auto-detection for Epic Games, EA Desktop, Ubisoft Connect &amp; Steam</li>
+          <li>Redesigned landing page with 3D preview tilt, spotlight bento grid &amp; interactive demos</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD CTA -->
+  <section id="download">
+    <div class="container">
+      <div class="dl-card reveal">
         <h2>واجد باش تبدا؟</h2>
-        <p>فابور، مفتوح المصدر، ومقاد للويندوز. ماكاين لا اشتراكات لا تتبع — غير برنامج خدام مزيان.</p>
+        <p>فابور، مفتوح المصدر، ومقاد للويندوز. تيليشارجي آخر نسخة دابا وارتاح من تبدال الحسابات بالطريقة القديمة.</p>
         <div class="dl-btns">
-          <a id="dl-cta" href="https://github.com/KrachDev/AccessGamesManager/releases/latest"
-            class="btn-dl">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              stroke-linecap="round" stroke-linejoin="round">
+          <a id="dl-cta" href="https://github.com/KrachDev/AccessGamesManager/releases/latest" class="btn-dl">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
@@ -1322,47 +1543,43 @@
             تيليشارجي — <span id="dl-cta-name" dir="ltr">AccessGames.Manager.exe</span>
           </a>
           <a href="https://github.com/KrachDev/AccessGamesManager" class="btn-gh" target="_blank" rel="noopener noreferrer">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path
-                d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
-            </svg>
-            شوف الكود سورس في GitHub
+            شوف الكود سورس فـ GitHub
           </a>
         </div>
         <div class="sha-row" id="sha-row" hidden>
           <span class="sha-label">SHA-256</span>
-          <span class="sha-val" id="sha-text" dir="ltr"></span>
-          <button class="sha-copy" onclick="copySHA()" title="Copy checksum">⧉ copy</button>
+          <span id="sha-text" dir="ltr"></span>
+          <button class="sha-copy" type="button" id="sha-copy-btn" title="Copy checksum">⧉ copy</button>
         </div>
       </div>
 
       <div class="req-grid">
-        <div class="req-tile fade-in d1">
+        <div class="req-tile reveal">
           <div class="req-tile-icon">🪟</div>
           <div>
             <h4>ويندوز 10 / 11</h4>
-            <p>64-بيت. كايخدم نيشان ومكايحتاجش انستالاسيون.</p>
+            <p>64-بيت. كيخدم نيشان بلا إنستالاسيون.</p>
           </div>
         </div>
-        <div class="req-tile fade-in d2">
+        <div class="req-tile reveal d1">
           <div class="req-tile-icon">🎮</div>
           <div>
-            <h4>ستيم مكون انستالي عندك</h4>
-            <p>كايخدم مع ستيم لي ديجا عندك. ممحتاج تبدل والو.</p>
+            <h4>ستيم واللانشرات</h4>
+            <p>كيتعرف على المسارات أوتوماتيك من Registry.</p>
           </div>
         </div>
-        <div class="req-tile fade-in d3">
+        <div class="req-tile reveal d2">
           <div class="req-tile-icon">🔑</div>
           <div>
-            <h4>صلاحيات أدمن (Admin)</h4>
-            <p>محتاجها غير باش تبلوكي ولا طلق الكونيكسيون.</p>
+            <h4>صلاحيات أدمن</h4>
+            <p>محتاجها غير لقواعد الجدار الناري (Firewall).</p>
           </div>
         </div>
-        <div class="req-tile fade-in d4">
+        <div class="req-tile reveal d3">
           <div class="req-tile-icon">💾</div>
           <div>
             <h4 id="req-size">خفيف وسريع</h4>
-            <p>برنامج خفيف و ماكياكلش الموارد فـالخلفية.</p>
+            <p>ملف واحد محمول وماكياكلش الموارد.</p>
           </div>
         </div>
       </div>
@@ -1378,55 +1595,43 @@
             <div class="logo-icon">AG</div>
             <span class="logo-name">AccessGames <span>Manager</span></span>
           </a>
-          <p>برنامج فابور ومفتوح المصدر باش تجيري حسابات ستيم للويندوز. مقادو KrachDev.</p>
+          <p>برنامج فابور ومفتوح المصدر باش تجيري حسابات ستيم واللانشرات للويندوز. مقادو KrachDev.</p>
         </div>
         <div class="footer-col">
           <h5>تيليشارجي</h5>
           <a id="dl-footer" href="https://github.com/KrachDev/AccessGamesManager/releases/latest">AccessGames.Manager.exe</a>
-          <a href="https://github.com/KrachDev/AccessGamesManager/releases" target="_blank" rel="noopener">ݣاع الإصدارات (All Releases)</a>
+          <a href="https://github.com/KrachDev/AccessGamesManager/releases" target="_blank" rel="noopener noreferrer">ݣاع الإصدارات</a>
         </div>
         <div class="footer-col">
           <h5>المشروع</h5>
-          <a href="https://github.com/KrachDev/AccessGamesManager" target="_blank" rel="noopener">الكود سورس</a>
-          <a href="https://github.com/KrachDev/AccessGamesManager/issues" target="_blank" rel="noopener">ريبورتي شي مشكل (Report a Bug)</a>
-          <a href="https://github.com/KrachDev/AccessGamesManager/issues/new" target="_blank" rel="noopener">طلب شي ميزة (Request a Feature)</a>
+          <a href="https://github.com/KrachDev/AccessGamesManager" target="_blank" rel="noopener noreferrer">الكود سورس</a>
+          <a href="https://github.com/KrachDev/AccessGamesManager/issues" target="_blank" rel="noopener noreferrer">ريبورتي شي مشكل</a>
+          <a href="https://github.com/KrachDev/AccessGamesManager/issues/new" target="_blank" rel="noopener noreferrer">طلب شي ميزة</a>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>مصاوب بـ ♥ من عند <a href="https://github.com/KrachDev" target="_blank" rel="noopener">KrachDev</a> · مفتوح المصدر (MIT)</p>
-        <p><a href="https://github.com/KrachDev/AccessGamesManager" target="_blank"
-            rel="noopener">github.com/KrachDev/AccessGamesManager</a></p>
+        <p>مصاوب بـ ♥ من عند <a href="https://github.com/KrachDev" target="_blank" rel="noopener noreferrer">KrachDev</a> · مفتوح المصدر</p>
+        <p><a href="https://github.com/KrachDev/AccessGamesManager" target="_blank" rel="noopener noreferrer" dir="ltr">github.com/KrachDev/AccessGamesManager</a></p>
       </div>
     </div>
   </footer>
 
   <script>
-    const caps = {
-      games: ['خانة الألعاب', 'ݣاع الألعاب ديالك د ستيم قدامك'],
-      accounts: ['خانة الحسابات', 'بدل بين حسابات ستيم بضغطة وحدة'],
-      settings: ['الإعدادات', 'تحكم فالكونيكسيون وطرق التشغيل']
+    // ── Scroll progress bar & floating navbar state ──
+    const progressBar = document.getElementById('scroll-progress');
+    const navPill = document.getElementById('nav-pill');
+    const onScroll = () => {
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      progressBar.style.transform = `scaleX(${ratio})`;
+      navPill.classList.toggle('scrolled', window.scrollY > 40);
     };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
 
-    function switchTab(name, el) {
-      document.querySelectorAll('.screenshot-panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-      el.classList.add('active');
-      const c = caps[name];
-      document.getElementById('ss-cap').innerHTML = '<strong>' + c[0] + '</strong> — ' + c[1];
-    }
-
-    function copySHA() {
-      const sha = document.getElementById('sha-text').textContent.trim();
-      if (!sha || !navigator.clipboard) return;
-      navigator.clipboard.writeText(sha).then(() => {
-        const btn = document.querySelector('.sha-copy');
-        btn.textContent = '✓ copied';
-        setTimeout(() => btn.textContent = '⧉ copy', 2000);
-      });
-    }
-
-    const fadeEls = document.querySelectorAll('.fade-in');
+    // ── Reveal on scroll with instant above-the-fold visibility ──
+    const reveals = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {
       const obs = new IntersectionObserver(entries => {
         entries.forEach(e => {
@@ -1435,25 +1640,156 @@
             obs.unobserve(e.target);
           }
         });
-      }, { threshold: 0.05 });
-      fadeEls.forEach(el => {
+      }, { threshold: 0.06 });
+      reveals.forEach(el => {
         const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight && rect.bottom > 0) {
+        if (rect.top < window.innerHeight * 1.05 && rect.bottom > 0) {
           el.classList.add('visible');
         } else {
           obs.observe(el);
         }
       });
     } else {
-      fadeEls.forEach(el => el.classList.add('visible'));
+      reveals.forEach(el => el.classList.add('visible'));
     }
 
-    const nav = document.querySelector('nav');
-    window.addEventListener('scroll', () => {
-      nav.style.background = window.scrollY > 60 ? 'rgba(8,8,15,0.96)' : 'rgba(8,8,15,0.85)';
+    // ── Sliding Screenshot Tabs ──
+    const caps = {
+      games: ['خانة الألعاب', 'ݣاع الألعاب ديالك بالصور عالية الجودة فبلاصة وحدة'],
+      accounts: ['خانة الحسابات', 'بدل بين حسابات ستيم بضغطة وحدة'],
+      settings: ['الإعدادات', 'تحكم فالكونيكسيون وطرق التشغيل واللغة']
+    };
+    const tabsPill = document.getElementById('tabs-pill');
+    const tabIndicator = document.getElementById('tab-indicator');
+    const tabBtns = [...tabsPill.querySelectorAll('.tab')];
+
+    function positionIndicator(btn) {
+      const pillRect = tabsPill.getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      tabIndicator.style.width = btnRect.width + 'px';
+      tabIndicator.style.left = '0px';
+      tabIndicator.style.transform = `translateX(${btnRect.left - pillRect.left}px)`;
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.tab;
+        tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.screenshot-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+        const c = caps[name];
+        const capEl = document.getElementById('ss-cap');
+        capEl.textContent = '';
+        const strong = document.createElement('strong');
+        strong.textContent = c[0];
+        capEl.appendChild(strong);
+        capEl.appendChild(document.createTextNode(' — ' + c[1]));
+        positionIndicator(btn);
+      });
+    });
+    window.addEventListener('resize', () => {
+      const active = tabsPill.querySelector('.tab.active');
+      if (active) positionIndicator(active);
+    });
+    requestAnimationFrame(() => positionIndicator(tabBtns[0]));
+
+    // ── 3D Hero Preview Tilt ──
+    const tiltStage = document.getElementById('tilt-stage');
+    if (tiltStage && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      tiltStage.addEventListener('mousemove', e => {
+        const r = tiltStage.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        const rotY = (px - 0.5) * 9;
+        const rotX = (0.5 - py) * 7;
+        tiltStage.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+        tiltStage.style.setProperty('--gx', `${px * 100}%`);
+        tiltStage.style.setProperty('--gy', `${py * 100}%`);
+      });
+      tiltStage.addEventListener('mouseleave', () => {
+        tiltStage.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      });
+    }
+
+    // ── Bento Spotlight Mouse Glow ──
+    document.querySelectorAll('.bento-card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
     });
 
-    // ── Auto-resolve download link, version, size & SHA-256 from latest GitHub release ──
+    // ── Interactive Firewall Toggle Demo ──
+    document.querySelectorAll('[data-demo-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isBlocked = btn.classList.toggle('blocked');
+        btn.textContent = isBlocked ? '● BLOCKED' : '● ALLOWED';
+      });
+    });
+
+    // ── Copy SHA-256 ──
+    document.getElementById('sha-copy-btn').addEventListener('click', () => {
+      const sha = document.getElementById('sha-text').textContent.trim();
+      if (!sha || !navigator.clipboard) return;
+      navigator.clipboard.writeText(sha).then(() => {
+        const btn = document.getElementById('sha-copy-btn');
+        btn.textContent = '✓ copied';
+        setTimeout(() => { btn.textContent = '⧉ copy'; }, 2000);
+      });
+    });
+
+    // ── Subtle Ambient Particles Canvas ──
+    const canvas = document.getElementById('particles');
+    if (canvas && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0;
+      const dots = Array.from({ length: 34 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.00028,
+        vy: (Math.random() - 0.5) * 0.00028,
+        r: Math.random() * 1.6 + 0.7
+      }));
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize, { passive: true });
+
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < dots.length; i++) {
+          const a = dots[i];
+          a.x = (a.x + a.vx + 1) % 1;
+          a.y = (a.y + a.vy + 1) % 1;
+          const ax = a.x * w, ay = a.y * h;
+          ctx.beginPath();
+          ctx.arc(ax, ay, a.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(155, 123, 255, 0.55)';
+          ctx.fill();
+
+          for (let j = i + 1; j < dots.length; j++) {
+            const b = dots[j];
+            const bx = b.x * w, by = b.y * h;
+            const d = Math.hypot(ax - bx, ay - by);
+            if (d < 130) {
+              ctx.beginPath();
+              ctx.moveTo(ax, ay);
+              ctx.lineTo(bx, by);
+              ctx.strokeStyle = `rgba(124, 92, 255, ${(1 - d / 130) * 0.14})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ── Auto-resolve latest GitHub release info, SHA-256 & changelog ──
     (async () => {
       try {
         const res = await fetch(
@@ -1464,12 +1800,31 @@
         const data = await res.json();
         const tag = data.tag_name || '';
 
-        // Update version labels even if no .exe asset is attached yet
         if (tag) {
-          const vEl = document.getElementById('hero-version');
-          if (vEl) vEl.textContent = tag;
-          const ssEl = document.getElementById('ss-version');
-          if (ssEl) ssEl.textContent = tag;
+          ['hero-version', 'hero-win-ver', 'ss-version', 'changelog-tag'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = tag;
+          });
+        }
+        if (data.name) {
+          const titleEl = document.getElementById('changelog-title');
+          if (titleEl) titleEl.textContent = data.name;
+        }
+        if (typeof data.body === 'string' && data.body.trim()) {
+          const lines = data.body
+            .split(/\r?\n/)
+            .map(l => l.replace(/^[-*•]\s*/, '').trim())
+            .filter(Boolean)
+            .slice(0, 6);
+          if (lines.length) {
+            const listEl = document.getElementById('changelog-list');
+            listEl.textContent = '';
+            lines.forEach(line => {
+              const li = document.createElement('li');
+              li.textContent = line;
+              listEl.appendChild(li);
+            });
+          }
         }
 
         const asset = (data.assets || []).find(a => a.name && a.name.toLowerCase().endsWith('.exe'));
@@ -1479,7 +1834,6 @@
         const sizeNum = (asset.size / 1048576).toFixed(2);
         const sizeMB = sizeNum + ' MB';
 
-        // Patch all download buttons
         ['dl-nav', 'dl-hero', 'dl-cta', 'dl-footer'].forEach(id => {
           const el = document.getElementById(id);
           if (el) {
@@ -1487,14 +1841,11 @@
             el.setAttribute('download', asset.name);
           }
         });
-
-        // Update displayed filenames
         ['dl-meta-name', 'dl-cta-name', 'dl-footer'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.textContent = asset.name;
         });
 
-        // Update file sizes
         const sEl = document.getElementById('dl-size');
         if (sEl) sEl.textContent = sizeMB;
         const statSizeEl = document.getElementById('stat-size');
@@ -1502,7 +1853,6 @@
         const reqSizeEl = document.getElementById('req-size');
         if (reqSizeEl) reqSizeEl.textContent = sizeNum + ' ميݣابايت';
 
-        // Update SHA-256 only when GitHub provides a digest
         const digest = typeof asset.digest === 'string' ? asset.digest.replace(/^sha256:/i, '') : '';
         const shaRow = document.getElementById('sha-row');
         const shaText = document.getElementById('sha-text');
@@ -1510,7 +1860,7 @@
           shaText.textContent = digest;
           shaRow.hidden = false;
         }
-      } catch (_) { /* silently fall back to static release links */ }
+      } catch (_) { /* keep clean fallback values */ }
     })();
   </script>
 </body>
