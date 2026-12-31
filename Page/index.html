@@ -615,7 +615,7 @@
     .tabs-pill {
       position: relative;
       display: inline-grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       background: rgba(19, 19, 38, 0.9);
       border: 1px solid var(--border-strong);
       border-radius: 16px;
@@ -1198,7 +1198,7 @@
       .req-grid { grid-template-columns: 1fr; }
       .dl-card { padding: 48px 22px; }
       .hero { padding: 120px 0 60px; }
-      .tab { padding: 9px 14px; font-size: 12.5px; }
+      .tab { padding: 9px 10px; font-size: 11.5px; }
       .fw-demo, .acc-demo { min-width: 0; width: 100%; }
     }
 
@@ -1255,7 +1255,7 @@
     <div class="container">
       <div class="hero-eyebrow reveal">
         <span class="live-dot"></span>
-        <span id="hero-version" dir="ltr">v2.6.0</span>
+        <span id="hero-version" dir="ltr">v2.7.0</span>
         <span>— فابور، خفيف ومفتوح المصدر</span>
       </div>
 
@@ -1309,9 +1309,9 @@
               <div class="win-dot r"></div>
               <div class="win-dot y"></div>
               <div class="win-dot g"></div>
-              <div class="win-title">AccessGames Manager — <span id="hero-win-ver">v2.6.0</span></div>
+              <div class="win-title">AccessGames Manager — <span id="hero-win-ver">v2.7.0</span></div>
             </div>
-            <img src="AppIMages/GamesTab.png" alt="AccessGames Manager Games Library" />
+            <img src="AppIMages/home.png" alt="AccessGames Manager Games Library" />
           </div>
         </div>
       </div>
@@ -1352,6 +1352,7 @@
           <div class="tab-indicator" id="tab-indicator"></div>
           <button class="tab active" data-tab="games">🎮 الألعاب</button>
           <button class="tab" data-tab="accounts">👤 الحسابات</button>
+          <button class="tab" data-tab="launchers">🚀 اللانشرات</button>
           <button class="tab" data-tab="settings">⚙ الإعدادات</button>
         </div>
       </div>
@@ -1361,17 +1362,20 @@
           <div class="win-dot r"></div>
           <div class="win-dot y"></div>
           <div class="win-dot g"></div>
-          <div class="win-title">AccessGames Manager — <span id="ss-version">v2.6.0</span></div>
+          <div class="win-title">AccessGames Manager — <span id="ss-version">v2.7.0</span></div>
         </div>
         <div class="ss-viewport">
           <div class="screenshot-panel active" id="tab-games">
-            <img src="AppIMages/GamesTab.png" alt="Games tab — full Steam library view" />
+            <img src="AppIMages/home.png" alt="Games tab — full Steam library view" />
           </div>
           <div class="screenshot-panel" id="tab-accounts">
-            <img src="AppIMages/AccountsTab.png" alt="Accounts tab — manage multiple Steam accounts" />
+            <img src="AppIMages/accounts.png" alt="Accounts tab — manage multiple Steam accounts" />
+          </div>
+          <div class="screenshot-panel" id="tab-launchers">
+            <img src="AppIMages/launchers.png" alt="Launchers tab — Ubisoft, Epic and EA firewall control" />
           </div>
           <div class="screenshot-panel" id="tab-settings">
-            <img src="AppIMages/SettingsTab.png" alt="Settings tab — firewall control and launch modes" />
+            <img src="AppIMages/settings.png" alt="Settings tab — firewall control and launch modes" />
           </div>
         </div>
       </div>
@@ -1514,14 +1518,13 @@
 
       <div class="changelog-card reveal d1">
         <div class="changelog-head">
-          <strong id="changelog-title">Update 2.6.0</strong>
-          <span class="changelog-tag" id="changelog-tag">v2.6.0</span>
+          <strong id="changelog-title">Update 2.7.0</strong>
+          <span class="changelog-tag" id="changelog-tag">v2.7.0</span>
         </div>
         <ul class="changelog-list" id="changelog-list">
-          <li>Upgraded desktop UI with glass cards, smooth hover lift, active nav indicator &amp; fade transitions</li>
-          <li>Fixed Steam game cover loading (modern shared Steam CDNs, Store API fallback &amp; cache validation)</li>
-          <li>Added Windows Registry auto-detection for Epic Games, EA Desktop, Ubisoft Connect &amp; Steam</li>
-          <li>Redesigned landing page with 3D preview tilt, spotlight bento grid &amp; interactive demos</li>
+          <li>Complete UI rework: modern sidebar navigation shell, uniform poster game cards, uniform account cards &amp; centered Launchers/Settings dashboards</li>
+          <li>Fixed RTL mirroring bug on game cover images, avatars, brand header, and file paths</li>
+          <li>Added Auto-Detect button on Launchers page to re-scan Windows Registry for Ubisoft, Epic &amp; EA</li>
         </ul>
       </div>
     </div>
@@ -1657,6 +1660,7 @@
     const caps = {
       games: ['خانة الألعاب', 'ݣاع الألعاب ديالك بالصور عالية الجودة فبلاصة وحدة'],
       accounts: ['خانة الحسابات', 'بدل بين حسابات ستيم بضغطة وحدة'],
+      launchers: ['خانة اللانشرات', 'تحكم فالكونيكسيون ديال Ubisoft و Epic و EA مع كشف تلقائي من Registry'],
       settings: ['الإعدادات', 'تحكم فالكونيكسيون وطرق التشغيل واللغة']
     };
     const tabsPill = document.getElementById('tabs-pill');
